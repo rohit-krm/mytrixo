@@ -232,31 +232,77 @@
 
       <main class="container">
         <!-- TAB 1: BOSS -->
-        <section id="view-boss" class="view active">
-          <div class="kpi-grid">
-            <div class="kpi"><span>Channels</span><strong id="kpi-pages">0</strong></div>
-            <div class="kpi"><span>Today</span><strong id="kpi-done">0/0</strong></div>
-            <div class="kpi"><span>Vault</span><strong id="kpi-vault">0</strong></div>
-            <div class="kpi"><span>Earning</span><strong id="kpi-earn" style="color:var(--green)">₹0</strong></div>
-          </div>
+        <section id="view-hq" class="view active">
+  <div class="kpi-grid">
+    <div class="kpi"><span>Active</span><strong id="kpi-active-count">0</strong></div>
+    <div class="kpi"><span>Daily Target</span><strong id="kpi-daily-target" style="color:var(--accent)">0/0</strong></div>
+    <div class="kpi"><span>Weekly Target</span><strong id="kpi-weekly-target" style="color:var(--green)">0/0</strong></div>
+    <div class="kpi"><span>Earning</span><strong id="kpi-earn">₹0</strong></div>
+  </div>
 
-          <div class="sec-head">
-            <h2>Channels</h2>
-            <button id="open-add-page-btn" class="btn-primary">+ Add Channel</button>
-          </div>
-          <div id="page-cards-grid" class="cards-grid"></div>
+  <div class="sec-head">
+    <h2>Ventures & Channels</h2>
+    <div style="display:flex;gap:8px;">
+      <select id="hq-status-filter" style="width:auto">
+        <option value="ALL">All</option>
+        <option value="Active" selected>Active</option>
+        <option value="Hold">Hold</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+      <button id="open-new-venture-btn" class="btn-primary">+ New</button>
+    </div>
+  </div>
+  <div id="hq-cards-grid" class="cards-grid"></div>
+</section>
 
-          <div class="sec-head">
-            <h2>Priority Queue</h2>
-            <select id="energy-filter" style="width:auto">
-              <option value="ALL">All Energy</option>
-              <option value="High">High Energy</option>
-              <option value="Medium">Medium Energy</option>
-              <option value="Low">Low Energy</option>
-            </select>
-          </div>
-          <div id="dashboard-queue-list" class="stack"></div>
-        </section>
+<!-- NOTION-STYLE FULL PAGE WORKSPACE DRAWER -->
+<div id="notion-drawer" class="overlay hidden" style="z-index:90;padding:12px;">
+  <div class="dialog-card" style="max-width:780px;max-height:92vh;overflow-y:auto;gap:16px;">
+    <div class="row">
+      <input type="text" id="nd-title" style="font-size:1.25rem;font-weight:700;background:transparent;border:none;padding:0;" />
+      <div style="display:flex;gap:8px;">
+        <button id="nd-save-btn" class="btn-primary">Save</button>
+        <button id="nd-delete-btn" class="btn-danger">Delete</button>
+        <button id="nd-close-btn" class="btn-ghost">✕</button>
+      </div>
+    </div>
+
+    <input type="text" id="nd-desc" placeholder="One-line summary..." />
+
+    <!-- Properties Grid (Notion-style Metadata) -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;background:var(--elevated);padding:12px;border-radius:10px;">
+      <div><span class="muted">Status</span><select id="nd-status"><option value="Active">Active</option><option value="Hold">Hold</option><option value="Inactive">Inactive</option></select></div>
+      <div><span class="muted">Phase</span><select id="nd-phase"><option value="Idea">Idea</option><option value="Building">Building</option><option value="Live">Live</option><option value="Archived">Archived</option></select></div>
+      <div><span class="muted">Focus</span><select id="nd-focus"><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></div>
+      <div><span class="muted">Priority #</span><input type="number" id="nd-prio" /></div>
+      <div><span class="muted">Frequency</span><select id="nd-freq"><option value="Daily">Daily</option><option value="Weekly">Weekly</option></select></div>
+      <div><span class="muted">Target</span><input type="number" id="nd-target" /></div>
+      <div><span class="muted">Done</span><input type="number" id="nd-done" /></div>
+    </div>
+
+    <!-- Strategy, Monetization & Scalability Matrix -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+      <div><span class="muted">Income Timeline (Kab tak paisa?)</span><input type="text" id="nd-income" placeholder="e.g. 15 Days / Immediate" /></div>
+      <div><span class="muted">Monetization Pathway</span><input type="text" id="nd-monetize" placeholder="e.g. Bonus, Leads, Affiliate" /></div>
+      <div><span class="muted">Core Strategy</span><input type="text" id="nd-strategy" placeholder="e.g. 5 reels/day viral hook" /></div>
+      <div><span class="muted">Sustainability & Scalability</span><input type="text" id="nd-scale" placeholder="e.g. High - Repeatable format" /></div>
+    </div>
+
+    <!-- Simple Rich Text Editor (Bold, Italic, List, Link) -->
+    <div>
+      <div class="row" style="background:var(--elevated);padding:6px 10px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;">
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-secondary" style="padding:4px 9px;" onclick="document.execCommand('bold')"><strong>B</strong></button>
+          <button type="button" class="btn-secondary" style="padding:4px 9px;" onclick="document.execCommand('italic')"><em>I</em></button>
+          <button type="button" class="btn-secondary" style="padding:4px 9px;" onclick="document.execCommand('insertUnorderedList')">• List</button>
+          <button type="button" class="btn-secondary" style="padding:4px 9px;" onclick="const u=prompt('URL:');if(u)document.execCommand('createLink',false,u)">🔗 Link</button>
+        </div>
+        <span class="muted">Open Notes & Decisions</span>
+      </div>
+      <div id="nd-editor" contenteditable="true" style="min-height:180px;background:var(--bg);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:12px;outline:none;line-height:1.55;font-size:0.9rem;"></div>
+    </div>
+  </div>
+</div>
 
         <!-- TAB 2: VAULT -->
         <section id="view-vault" class="view">
