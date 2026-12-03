@@ -56,6 +56,7 @@ async function handlePin() {
       return;
     }
     cloudPin = val;
+    AppState.cloudPin = cloudPin;
     await unlock();
   } else if (cloudPin === val) {
     await unlock();
@@ -96,7 +97,7 @@ function showPin() {
   pinInput.focus();
 }
 
-// Cloud PIN View & Update Modal (Never forget your PIN across devices)
+// Cloud PIN View & Update Modal (Synced with Delete Guard)
 function openPinSettingsModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'Security PIN';
@@ -118,6 +119,7 @@ function openPinSettingsModal() {
       updated_at: new Date().toISOString()
     });
     cloudPin = newPin;
+    AppState.cloudPin = cloudPin;
     modal.classList.add('hidden');
   };
 }
@@ -151,6 +153,7 @@ async function initAuth() {
     .maybeSingle();
 
   cloudPin = settings?.device_pin || null;
+  AppState.cloudPin = cloudPin;
 
   if (sessionStorage.getItem(UNLOCKED_KEY) === 'true') {
     await unlock();
