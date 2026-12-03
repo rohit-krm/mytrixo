@@ -1,5 +1,5 @@
 import { supabase, ALLOWED_EMAILS, AppState } from './config.js';
-import { refreshAllData } from './app.js';
+import { loadHQData } from './hq.js';
 
 const authScreen = document.getElementById('auth-screen');
 const pinScreen = document.getElementById('pin-screen');
@@ -16,7 +16,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-document.getElementById('google-login-btn').addEventListener('click', async () => {
+// Google OAuth Sign-In
+document.getElementById('google-login-btn')?.addEventListener('click', async () => {
   authError.classList.add('hidden');
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -28,8 +29,11 @@ document.getElementById('google-login-btn').addEventListener('click', async () =
   }
 });
 
-document.getElementById('pin-submit-btn').addEventListener('click', handlePin);
-pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePin(); });
+// PIN Submit
+document.getElementById('pin-submit-btn')?.addEventListener('click', handlePin);
+pinInput?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handlePin();
+});
 
 async function handlePin() {
   const val = pinInput.value.trim();
@@ -40,14 +44,20 @@ async function handlePin() {
   }
 
   if (!cloudPin) {
-    await supabase.from('user_settings').upsert({
+    const { error } = await supabase.from('user_settings').upsert({
       email: AppState.user.email.toLowerCase(),
-      device_pin: val
+      device_pin: val,
+      updated_at: new Date().toISOString()
     });
+    if (error) {
+      pinError.textContent = error.message;
+      pinError.classList.remove('hidden');
+      return;
+    }
     cloudPin = val;
-    unlock();
+    await unlock();
   } else if (cloudPin === val) {
-    unlock();
+    await unlock();
   } else {
     pinError.textContent = 'Wrong PIN.';
     pinError.classList.remove('hidden');
@@ -62,16 +72,18 @@ async function unlock() {
   authScreen.classList.add('hidden');
   pinScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
-  await refreshAllData();
+  await loadHQData();
 }
 
-document.getElementById('lock-app-btn').addEventListener('click', () => {
+// Lock Workspace
+document.getElementById('lock-app-btn')?.addEventListener('click', () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   appShell.classList.add('hidden');
   showPin();
 });
 
-document.getElementById('logout-reset-btn').addEventListener('click', async () => {
+// Switch Account / Logout
+document.getElementById('logout-reset-btn')?.addEventListener('click', async () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   await supabase.auth.signOut();
   window.location.reload();
@@ -83,38 +95,34 @@ function showPin() {
   pinInput.focus();
 }
 
-// PIN & API Key Settings Modal (So you never forget your PIN!)
-function openSettingsModal() {
+// Cloud PIN View & Update Modal (Never forget your PIN across devices)
+function openPinSettingsModal() {
   const modal = document.getElementById('action-modal');
-  document.getElementById('modal-title').textContent = 'PIN & AI Key';
+  document.getElementById('modal-title').textContent = 'Security PIN';
   document.getElementById('modal-body').innerHTML = `
-    <label class="muted">Current Cloud PIN: <strong>${cloudPin || 'Not Set'}</strong></label>
-    <input type="text" id="set-new-pin" maxlength="4" placeholder="New 4-digit PIN" value="${cloudPin || ''}" />
-    <label class="muted">Gemini API Key</label>
-    <input type="password" id="set-new-gemini" placeholder="AIza..." value="${AppState.geminiKey || ''}" />
-    <button id="save-settings-btn" class="btn-primary">Save Settings</button>
+    <label class="muted">Active Cloud PIN: <strong>${cloudPin || 'Not Set'}</strong></label>
+    <input type="text" id="set-new-pin" maxlength="4" inputmode="numeric" placeholder="New 4-digit PIN" value="${cloudPin || ''}" />
+    <button id="save-settings-btn" class="btn-primary">Update PIN</button>
   `;
   modal.classList.remove('hidden');
 
   document.getElementById('save-settings-btn').onclick = async () => {
     const newPin = document.getElementById('set-new-pin').value.trim();
-    const newKey = document.getElementById('set-new-gemini').value.trim();
-    if (newPin && !/^\d{4}$/.test(newPin)) return alert('PIN must be 4 digits.');
-    if (!confirm('Save updated PIN & API Key?')) return;
+    if (!/^\d{4}$/.test(newPin)) return alert('PIN must be 4 digits.');
+    if (!confirm('Confirm updating your 4-digit PIN?')) return;
 
     await supabase.from('user_settings').upsert({
       email: AppState.user.email.toLowerCase(),
-      device_pin: newPin || cloudPin || '1234',
-      gemini_api_key: newKey
+      device_pin: newPin,
+      updated_at: new Date().toISOString()
     });
-    cloudPin = newPin || cloudPin;
-    AppState.geminiKey = newKey;
+    cloudPin = newPin;
     modal.classList.add('hidden');
   };
 }
 
-document.getElementById('change-pin-btn')?.addEventListener('click', openSettingsModal);
-document.getElementById('mobile-settings-btn')?.addEventListener('click', openSettingsModal);
+document.getElementById('change-pin-btn')?.addEventListener('click', openPinSettingsModal);
+document.getElementById('mobile-settings-btn')?.addEventListener('click', openPinSettingsModal);
 
 async function initAuth() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -128,16 +136,20 @@ async function initAuth() {
     await supabase.auth.signOut();
     authError.textContent = 'Unauthorized email.';
     authError.classList.remove('hidden');
+    authScreen.classList.remove('hidden');
     return;
   }
 
   AppState.user = session.user;
   authScreen.classList.add('hidden');
 
-  // Fetch Cloud PIN & Gemini Key from Supabase
-  const { data: settings } = await supabase.from('user_settings').select('*').eq('email', email).single();
+  const { data: settings } = await supabase
+    .from('user_settings')
+    .select('device_pin')
+    .eq('email', email)
+    .maybeSingle();
+
   cloudPin = settings?.device_pin || null;
-  AppState.geminiKey = settings?.gemini_api_key || '';
 
   if (sessionStorage.getItem(UNLOCKED_KEY) === 'true') {
     await unlock();
