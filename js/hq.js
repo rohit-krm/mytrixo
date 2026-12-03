@@ -1,4 +1,4 @@
-import { supabase, AppState, todayISO, escapeHTML } from './config.js';
+import { supabase, AppState, escapeHTML } from './config.js';
 
 let currentOpenId = null;
 
@@ -14,6 +14,12 @@ export async function loadHQData() {
   }
   AppState.ventures = data || [];
   renderHQ();
+
+  // Check if URL has ?page=<id> and auto-open full Notion page
+  const urlPageId = new URLSearchParams(window.location.search).get('page');
+  if (urlPageId && AppState.ventures.some((v) => v.id === urlPageId)) {
+    openNotionWorkspace(urlPageId, false);
+  }
 }
 
 export function renderHQ() {
@@ -22,14 +28,11 @@ export function renderHQ() {
   if (!grid) return;
 
   const activeItems = AppState.ventures.filter((v) => v.status === 'Active');
-
-  // Auto-calculate Daily & Weekly Targets across Active Ventures
   const dailyItems = activeItems.filter((v) => v.target_freq === 'Daily');
   const weeklyItems = activeItems.filter((v) => v.target_freq === 'Weekly');
 
   const dailyDone = dailyItems.reduce((s, v) => s + (v.completed_count || 0), 0);
   const dailyTotal = dailyItems.reduce((s, v) => s + (v.target_count || 0), 0);
-
   const weeklyDone = weeklyItems.reduce((s, v) => s + (v.completed_count || 0), 0);
   const weeklyTotal = weeklyItems.reduce((s, v) => s + (v.target_count || 0), 0);
 
@@ -42,7 +45,7 @@ export function renderHQ() {
   );
 
   if (!visible.length) {
-    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No ventures in this view. Click "+ New Venture" to start.</div>`;
+    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No ventures in this view. Click "+ New" to add.</div>`;
     return;
   }
 
@@ -58,7 +61,7 @@ export function renderHQ() {
 
         <div style="font-weight:600;font-size:1rem;margin-top:2px;">${escapeHTML(v.title)}</div>
         <div class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
-          ${escapeHTML(v.description || 'Click to open Notion-style workspace & strategy...')}
+          ${escapeHTML(v.description || 'Open page...')}
         </div>
 
         <div class="row" style="margin-top:4px;font-size:0.78rem;">
@@ -68,7 +71,7 @@ export function renderHQ() {
         <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
 
         <div class="row" style="margin-top:6px;">
-          <span class="muted" style="font-size:0.75rem;">${v.income_timeline ? `⏱ ${escapeHTML(v.income_timeline)}` : 'Open Doc →'}</span>
+          <span class="muted" style="font-size:0.75rem;">${v.income_timeline ? `⏱ ${escapeHTML(v.income_timeline)}` : 'Open →'}</span>
           <button class="btn-secondary inc-target-btn" data-id="${v.id}" style="padding:4px 10px;font-size:0.78rem;">+1 Done</button>
         </div>
       </div>
@@ -76,40 +79,24 @@ export function renderHQ() {
   }).join('');
 }
 
-// Open New Venture Creation Modal
+// Open New Venture Modal
 export function openNewVentureModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'New Venture / Channel';
   document.getElementById('modal-body').innerHTML = `
-    <input type="text" id="nv-title" placeholder="Title (e.g. FB Fact Page, Real Estate Funnel)" />
-    <textarea id="nv-desc" rows="2" placeholder="Short description & core objective..."></textarea>
+    <input type="text" id="nv-title" placeholder="Title (e.g. Jaunpur ki Life)" />
+    <textarea id="nv-desc" rows="2" placeholder="Short description..."></textarea>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <select id="nv-focus">
-        <option value="High">High Focus</option>
-        <option value="Medium" selected>Medium Focus</option>
-        <option value="Low">Low Focus</option>
-      </select>
-      <select id="nv-status">
-        <option value="Active" selected>Active</option>
-        <option value="Hold">Hold</option>
-        <option value="Inactive">Inactive</option>
-      </select>
-      <select id="nv-phase">
-        <option value="Idea">Phase: Idea</option>
-        <option value="Building">Phase: Building</option>
-        <option value="Live" selected>Phase: Live</option>
-        <option value="Archived">Phase: Archived</option>
-      </select>
-      <input type="number" id="nv-prio" placeholder="Priority Rank (1 = Top)" value="1" />
-      <select id="nv-freq">
-        <option value="Daily" selected>Daily Target</option>
-        <option value="Weekly">Weekly Target</option>
-      </select>
+      <select id="nv-focus"><option value="High">High Focus</option><option value="Medium" selected>Medium Focus</option><option value="Low">Low Focus</option></select>
+      <select id="nv-status"><option value="Active" selected>Active</option><option value="Hold">Hold</option><option value="Inactive">Inactive</option></select>
+      <select id="nv-phase"><option value="Idea">Phase: Idea</option><option value="Building">Phase: Building</option><option value="Live" selected>Phase: Live</option><option value="Archived">Phase: Archived</option></select>
+      <input type="number" id="nv-prio" placeholder="Priority Rank" value="1" />
+      <select id="nv-freq"><option value="Daily" selected>Daily Target</option><option value="Weekly">Weekly Target</option></select>
       <input type="number" id="nv-target" placeholder="Target Count" value="5" />
     </div>
-    <input type="text" id="nv-income" placeholder="Income Timeline (e.g. 30 Days, Immediate)" />
-    <input type="text" id="nv-monetize" placeholder="Monetization Pathway (e.g. FB Bonus, Leads, Affiliate)" />
-    <button id="nv-save-btn" class="btn-primary">Create Workspace</button>
+    <input type="text" id="nv-income" placeholder="Income Timeline (e.g. 30 Days)" />
+    <input type="text" id="nv-monetize" placeholder="Monetization Pathway" />
+    <button id="nv-save-btn" class="btn-primary">Create Page</button>
   `;
   modal.classList.remove('hidden');
 
@@ -133,13 +120,17 @@ export function openNewVentureModal() {
   };
 }
 
-// Open Notion-Like Full Page Workspace Drawer for a Venture
-export function openNotionWorkspace(id) {
+// Full-Screen Notion Page View + Unique URL (?page=<id>)
+export function openNotionWorkspace(id, pushUrl = true) {
   const v = AppState.ventures.find((item) => item.id === id);
   if (!v) return;
   currentOpenId = id;
 
-  const drawer = document.getElementById('notion-drawer');
+  if (pushUrl) {
+    const newUrl = `${window.location.pathname}?page=${encodeURIComponent(id)}`;
+    window.history.pushState({ pageId: id }, '', newUrl);
+  }
+
   document.getElementById('nd-title').value = v.title;
   document.getElementById('nd-desc').value = v.description || '';
   document.getElementById('nd-focus').value = v.focus_level;
@@ -155,13 +146,37 @@ export function openNotionWorkspace(id) {
   document.getElementById('nd-scale').value = v.scalability_score || '';
   document.getElementById('nd-editor').innerHTML = v.rich_doc_html || '<p>Write open notes, links, SOPs, or decisions here...</p>';
 
-  drawer.classList.remove('hidden');
+  // Switch cleanly from HQ Grid to Full-Screen Notion Page
+  document.getElementById('view-hq').classList.remove('active');
+  document.getElementById('notion-full-page').classList.remove('hidden');
+  document.getElementById('topbar-title').textContent = `HQ / ${v.title}`;
+  window.scrollTo(0, 0);
 }
 
-// Save Notion Workspace Changes with Confirmation
+export function closeNotionWorkspace(pushUrl = true) {
+  currentOpenId = null;
+  if (pushUrl) {
+    window.history.pushState({}, '', window.location.pathname);
+  }
+  document.getElementById('notion-full-page').classList.add('hidden');
+  document.getElementById('view-hq').classList.add('active');
+  document.getElementById('topbar-title').textContent = 'HQ Overview';
+}
+
+// Browser Back Button Support
+window.addEventListener('popstate', () => {
+  const urlPageId = new URLSearchParams(window.location.search).get('page');
+  if (urlPageId) {
+    openNotionWorkspace(urlPageId, false);
+  } else {
+    closeNotionWorkspace(false);
+  }
+});
+
+// Save Notion Workspace Changes
 export async function saveNotionWorkspace() {
   if (!currentOpenId) return;
-  if (!confirm('Save changes to this workspace?')) return;
+  if (!confirm('Save changes to this page?')) return;
 
   const payload = {
     title: document.getElementById('nd-title').value.trim(),
@@ -182,39 +197,55 @@ export async function saveNotionWorkspace() {
   };
 
   await supabase.from('hq_ventures').update(payload).eq('id', currentOpenId);
-  document.getElementById('notion-drawer').classList.add('hidden');
   await loadHQData();
+  alert('Saved!');
 }
 
-// Global Click Handlers for HQ
+// PIN-Protected Delete Modal (Requires Supabase Cloud PIN)
+function openPinDeleteGuard() {
+  if (!currentOpenId) return;
+  const modal = document.getElementById('action-modal');
+  document.getElementById('modal-title').textContent = 'Confirm Delete with PIN';
+  document.getElementById('modal-body').innerHTML = `
+    <p class="muted">Enter your 4-digit Security PIN to permanently delete this page.</p>
+    <input type="password" id="del-pin-verify" maxlength="4" inputmode="numeric" placeholder="••••" class="pin-input" />
+    <button id="confirm-pin-delete-btn" class="btn-danger" style="padding:10px;font-weight:600;">Verify PIN & Delete</button>
+  `;
+  modal.classList.remove('hidden');
+  document.getElementById('del-pin-verify').focus();
+
+  document.getElementById('confirm-pin-delete-btn').onclick = async () => {
+    const entered = document.getElementById('del-pin-verify').value.trim();
+    if (!AppState.cloudPin || entered !== AppState.cloudPin) {
+      alert('Incorrect PIN! Deletion blocked.');
+      return;
+    }
+    await supabase.from('hq_ventures').delete().eq('id', currentOpenId);
+    modal.classList.add('hidden');
+    closeNotionWorkspace(true);
+    await loadHQData();
+  };
+}
+
+// Click Listeners
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'open-new-venture-btn') openNewVentureModal();
   if (e.target.id === 'nd-save-btn') await saveNotionWorkspace();
-  if (e.target.id === 'nd-close-btn') document.getElementById('notion-drawer').classList.add('hidden');
+  if (e.target.id === 'nd-close-btn') closeNotionWorkspace(true);
+  if (e.target.id === 'nd-delete-btn') openPinDeleteGuard();
 
-  if (e.target.id === 'nd-delete-btn' && currentOpenId) {
-    if (!confirm('Permanently delete this venture?')) return;
-    await supabase.from('hq_ventures').delete().eq('id', currentOpenId);
-    document.getElementById('notion-drawer').classList.add('hidden');
-    await loadHQData();
-  }
-
-  // +1 Target Increment
   if (e.target.classList.contains('inc-target-btn')) {
     e.stopPropagation();
     const id = e.target.dataset.id;
     const item = AppState.ventures.find((v) => v.id === id);
     if (!item) return;
-    await supabase.from('hq_ventures')
-      .update({ completed_count: (item.completed_count || 0) + 1 })
-      .eq('id', id);
+    await supabase.from('hq_ventures').update({ completed_count: (item.completed_count || 0) + 1 }).eq('id', id);
     await loadHQData();
     return;
   }
 
-  // Open Card on Click
   const card = e.target.closest('.hq-card');
-  if (card) openNotionWorkspace(card.dataset.id);
+  if (card) openNotionWorkspace(card.dataset.id, true);
 });
 
 document.getElementById('hq-status-filter')?.addEventListener('change', renderHQ);
