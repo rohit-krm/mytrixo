@@ -8,10 +8,9 @@ const authError = document.getElementById('auth-error');
 const pinError = document.getElementById('pin-error');
 const pinInput = document.getElementById('pin-input');
 const pinTitle = document.getElementById('pin-title');
-const pinSubtitle = document.getElementById('pin-subtitle');
 
-const PIN_STORAGE_KEY = 'mytrixo_device_pin';
-const UNLOCKED_SESSION_KEY = 'mytrixo_unlocked';
+const UNLOCKED_KEY = 'mytrixo_unlocked';
+let cloudPin = null;
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -29,33 +28,35 @@ document.getElementById('google-login-btn').addEventListener('click', async () =
   }
 });
 
-document.getElementById('pin-submit-btn').addEventListener('click', verifyOrSetPin);
-pinInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') verifyOrSetPin();
-});
+document.getElementById('pin-submit-btn').addEventListener('click', handlePin);
+pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePin(); });
 
-function verifyOrSetPin() {
+async function handlePin() {
   const val = pinInput.value.trim();
   if (!/^\d{4}$/.test(val)) {
-    pinError.textContent = 'Please enter a valid 4-digit numeric PIN.';
+    pinError.textContent = 'Enter 4 digits.';
     pinError.classList.remove('hidden');
     return;
   }
-  const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
-  if (!savedPin) {
-    localStorage.setItem(PIN_STORAGE_KEY, val);
-    unlockWorkspace();
-  } else if (savedPin === val) {
-    unlockWorkspace();
+
+  if (!cloudPin) {
+    await supabase.from('user_settings').upsert({
+      email: AppState.user.email.toLowerCase(),
+      device_pin: val
+    });
+    cloudPin = val;
+    unlock();
+  } else if (cloudPin === val) {
+    unlock();
   } else {
-    pinError.textContent = 'Incorrect PIN. Try again.';
+    pinError.textContent = 'Wrong PIN.';
     pinError.classList.remove('hidden');
     pinInput.value = '';
   }
 }
 
-async function unlockWorkspace() {
-  sessionStorage.setItem(UNLOCKED_SESSION_KEY, 'true');
+async function unlock() {
+  sessionStorage.setItem(UNLOCKED_KEY, 'true');
   pinError.classList.add('hidden');
   pinInput.value = '';
   authScreen.classList.add('hidden');
@@ -65,30 +66,59 @@ async function unlockWorkspace() {
 }
 
 document.getElementById('lock-app-btn').addEventListener('click', () => {
-  sessionStorage.removeItem(UNLOCKED_SESSION_KEY);
+  sessionStorage.removeItem(UNLOCKED_KEY);
   appShell.classList.add('hidden');
-  showPinPrompt();
+  showPin();
 });
 
 document.getElementById('logout-reset-btn').addEventListener('click', async () => {
-  sessionStorage.removeItem(UNLOCKED_SESSION_KEY);
+  sessionStorage.removeItem(UNLOCKED_KEY);
   await supabase.auth.signOut();
   window.location.reload();
 });
 
-function showPinPrompt() {
-  const hasPin = Boolean(localStorage.getItem(PIN_STORAGE_KEY));
-  pinTitle.textContent = hasPin ? 'Enter 4-Digit PIN' : 'Create 4-Digit PIN';
-  pinSubtitle.textContent = hasPin
-    ? 'Quick device lock for your workspace'
-    : 'Set a 4-digit PIN to lock this device';
+function showPin() {
+  pinTitle.textContent = cloudPin ? 'Enter 4-Digit PIN' : 'Set New 4-Digit PIN';
   pinScreen.classList.remove('hidden');
   pinInput.focus();
 }
 
+// PIN & API Key Settings Modal (So you never forget your PIN!)
+function openSettingsModal() {
+  const modal = document.getElementById('action-modal');
+  document.getElementById('modal-title').textContent = 'PIN & AI Key';
+  document.getElementById('modal-body').innerHTML = `
+    <label class="muted">Current Cloud PIN: <strong>${cloudPin || 'Not Set'}</strong></label>
+    <input type="text" id="set-new-pin" maxlength="4" placeholder="New 4-digit PIN" value="${cloudPin || ''}" />
+    <label class="muted">Gemini API Key</label>
+    <input type="password" id="set-new-gemini" placeholder="AIza..." value="${AppState.geminiKey || ''}" />
+    <button id="save-settings-btn" class="btn-primary">Save Settings</button>
+  `;
+  modal.classList.remove('hidden');
+
+  document.getElementById('save-settings-btn').onclick = async () => {
+    const newPin = document.getElementById('set-new-pin').value.trim();
+    const newKey = document.getElementById('set-new-gemini').value.trim();
+    if (newPin && !/^\d{4}$/.test(newPin)) return alert('PIN must be 4 digits.');
+    if (!confirm('Save updated PIN & API Key?')) return;
+
+    await supabase.from('user_settings').upsert({
+      email: AppState.user.email.toLowerCase(),
+      device_pin: newPin || cloudPin || '1234',
+      gemini_api_key: newKey
+    });
+    cloudPin = newPin || cloudPin;
+    AppState.geminiKey = newKey;
+    modal.classList.add('hidden');
+  };
+}
+
+document.getElementById('change-pin-btn')?.addEventListener('click', openSettingsModal);
+document.getElementById('mobile-settings-btn')?.addEventListener('click', openSettingsModal);
+
 async function initAuth() {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session || !session.user) {
+  if (!session?.user) {
     authScreen.classList.remove('hidden');
     return;
   }
@@ -96,19 +126,23 @@ async function initAuth() {
   const email = (session.user.email || '').toLowerCase();
   if (!ALLOWED_EMAILS.includes(email)) {
     await supabase.auth.signOut();
-    authError.textContent = `Access Denied: ${email} is not authorized.`;
+    authError.textContent = 'Unauthorized email.';
     authError.classList.remove('hidden');
-    authScreen.classList.remove('hidden');
     return;
   }
 
   AppState.user = session.user;
   authScreen.classList.add('hidden');
 
-  if (sessionStorage.getItem(UNLOCKED_SESSION_KEY) === 'true') {
-    await unlockWorkspace();
+  // Fetch Cloud PIN & Gemini Key from Supabase
+  const { data: settings } = await supabase.from('user_settings').select('*').eq('email', email).single();
+  cloudPin = settings?.device_pin || null;
+  AppState.geminiKey = settings?.gemini_api_key || '';
+
+  if (sessionStorage.getItem(UNLOCKED_KEY) === 'true') {
+    await unlock();
   } else {
-    showPinPrompt();
+    showPin();
   }
 }
 
