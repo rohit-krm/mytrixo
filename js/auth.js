@@ -1,4 +1,5 @@
 import { supabase, ALLOWED_EMAILS, AppState } from './config.js';
+import { refreshAllData } from './app.js';
 
 const authScreen = document.getElementById('auth-screen');
 const pinScreen = document.getElementById('pin-screen');
@@ -12,12 +13,10 @@ const pinSubtitle = document.getElementById('pin-subtitle');
 const PIN_STORAGE_KEY = 'mytrixo_device_pin';
 const UNLOCKED_SESSION_KEY = 'mytrixo_unlocked';
 
-// Register Service Worker for Installable PWA
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-// Google OAuth Login
 document.getElementById('google-login-btn').addEventListener('click', async () => {
   authError.classList.add('hidden');
   const { error } = await supabase.auth.signInWithOAuth({
@@ -30,7 +29,6 @@ document.getElementById('google-login-btn').addEventListener('click', async () =
   }
 });
 
-// Handle PIN Setup or Verification
 document.getElementById('pin-submit-btn').addEventListener('click', verifyOrSetPin);
 pinInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') verifyOrSetPin();
@@ -56,24 +54,22 @@ function verifyOrSetPin() {
   }
 }
 
-function unlockWorkspace() {
+async function unlockWorkspace() {
   sessionStorage.setItem(UNLOCKED_SESSION_KEY, 'true');
   pinError.classList.add('hidden');
   pinInput.value = '';
   authScreen.classList.add('hidden');
   pinScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
-  window.dispatchEvent(new Event('mytrixo:ready'));
+  await refreshAllData();
 }
 
-// Manual Lock Button in Top Bar
 document.getElementById('lock-app-btn').addEventListener('click', () => {
   sessionStorage.removeItem(UNLOCKED_SESSION_KEY);
   appShell.classList.add('hidden');
   showPinPrompt();
 });
 
-// Switch Account / Reset
 document.getElementById('logout-reset-btn').addEventListener('click', async () => {
   sessionStorage.removeItem(UNLOCKED_SESSION_KEY);
   await supabase.auth.signOut();
@@ -110,7 +106,7 @@ async function initAuth() {
   authScreen.classList.add('hidden');
 
   if (sessionStorage.getItem(UNLOCKED_SESSION_KEY) === 'true') {
-    unlockWorkspace();
+    await unlockWorkspace();
   } else {
     showPinPrompt();
   }
