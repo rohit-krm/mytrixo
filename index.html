@@ -35,6 +35,11 @@
     ::-webkit-scrollbar-thumb { background: #27272f; border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
 
+    body.dedicated-page-mode .sidebar,
+    body.dedicated-page-mode .topbar { display: none !important; }
+    body.dedicated-page-mode .container { max-width: 860px; padding-top: 28px; }
+    #nd-editor:empty:before { content: "Write open notes, links, SOPs, or decisions here..."; color: var(--muted); pointer-events: none; }
+    
     /* Overlays (Auth, PIN, Modals) */
     .overlay {
       position: fixed; inset: 0; background: rgba(9, 9, 11, 0.92); backdrop-filter: blur(12px);
@@ -263,10 +268,11 @@
 
         <!-- FULL-SCREEN NOTION WORKSPACE PAGE (URL: ?page=<id>) -->
         <section id="notion-full-page" class="hidden" style="animation:fade 0.16s ease;">
-          <div class="row" style="margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div class="row" style="margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:20;padding-top:8px;">
             <button id="nd-close-btn" class="btn-secondary">← Back to HQ</button>
-            <div style="display:flex;gap:8px;">
-              <button id="nd-save-btn" class="btn-primary">Save</button>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span id="sync-status-badge" class="muted" style="font-size:0.8rem;font-weight:500;">✓ Synced</span>
+              <button id="nd-save-btn" class="btn-primary">Save Now</button>
               <button id="nd-delete-btn" class="btn-danger">Delete</button>
             </div>
           </div>
