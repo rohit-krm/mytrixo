@@ -11,6 +11,7 @@ const pinTitle = document.getElementById('pin-title');
 
 const UNLOCKED_KEY = 'mytrixo_unlocked';
 let cloudPin = null;
+AppState.cloudPin = cloudPin;
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
