@@ -1,6 +1,6 @@
 import { supabase, AppState, todayISO, escapeHTML } from './config.js';
 
-// Bottom 5-Tab Navigation Switching
+// Bottom / Sidebar 5-Tab Navigation Switching
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
@@ -31,7 +31,7 @@ export async function refreshAllData() {
   window.dispatchEvent(new Event('mytrixo:data-updated'));
 }
 
-// Render Top Target Cards ([4/6 Done]) & Priority Queue
+// Render KPI Strip, Top Target Cards ([4/6 Done]) & Priority Queue
 export function renderBossDashboard() {
   const grid = document.getElementById('page-cards-grid');
   const queueList = document.getElementById('dashboard-queue-list');
@@ -42,6 +42,19 @@ export function renderBossDashboard() {
   const todaysPosts = AppState.production.filter((p) => p.work_date === today);
   const todayEarning = todaysPosts.reduce((sum, p) => sum + Number(p.earning_inr || 0), 0);
   earningBadge.textContent = `₹${todayEarning.toLocaleString('en-IN')} Today`;
+
+  // Update 4 Top KPI Summary Cards
+  const totalTarget = AppState.pages.reduce((s, p) => s + Number(p.daily_target || 0), 0);
+  const totalDone = todaysPosts.filter((p) => p.stage === 'Published').length;
+  const kpiPages = document.getElementById('kpi-pages-count');
+  const kpiDone = document.getElementById('kpi-done-count');
+  const kpiVault = document.getElementById('kpi-vault-count');
+  const kpiEarn = document.getElementById('kpi-earn-val');
+
+  if (kpiPages) kpiPages.textContent = AppState.pages.length;
+  if (kpiDone) kpiDone.textContent = `${totalDone} / ${totalTarget}`;
+  if (kpiVault) kpiVault.textContent = AppState.vault.filter((v) => v.status !== 'Used').length;
+  if (kpiEarn) kpiEarn.textContent = `₹${todayEarning.toLocaleString('en-IN')}`;
 
   if (!AppState.pages.length) {
     grid.innerHTML = `<div class="card muted">No pages yet. Click "+ Add Page" to set up FB, YT, or IG targets.</div>`;
