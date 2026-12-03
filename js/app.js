@@ -1,6 +1,5 @@
 import { supabase, AppState, todayISO, escapeHTML } from './config.js';
 
-// Bottom / Sidebar 5-Tab Navigation Switching
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
@@ -11,7 +10,6 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
   });
 });
 
-// Master Data Loader
 export async function refreshAllData() {
   const [pagesRes, sopsRes, vaultRes, prodRes, remRes] = await Promise.all([
     supabase.from('pages_and_channels').select('*').order('priority_rank', { ascending: true }),
@@ -20,6 +18,10 @@ export async function refreshAllData() {
     supabase.from('daily_production_board').select('*').order('created_at', { ascending: false }),
     supabase.from('ai_reminders_and_logs').select('*').order('created_at', { ascending: false })
   ]);
+
+  if (pagesRes.error) {
+    console.error('Supabase error:', pagesRes.error.message);
+  }
 
   AppState.pages = pagesRes.data || [];
   AppState.sops = sopsRes.data || [];
@@ -31,7 +33,6 @@ export async function refreshAllData() {
   window.dispatchEvent(new Event('mytrixo:data-updated'));
 }
 
-// Render KPI Strip, Top Target Cards ([4/6 Done]) & Priority Queue
 export function renderBossDashboard() {
   const grid = document.getElementById('page-cards-grid');
   const queueList = document.getElementById('dashboard-queue-list');
@@ -43,21 +44,19 @@ export function renderBossDashboard() {
   const todayEarning = todaysPosts.reduce((sum, p) => sum + Number(p.earning_inr || 0), 0);
   earningBadge.textContent = `₹${todayEarning.toLocaleString('en-IN')} Today`;
 
-  // Update 4 Top KPI Summary Cards
   const totalTarget = AppState.pages.reduce((s, p) => s + Number(p.daily_target || 0), 0);
   const totalDone = todaysPosts.filter((p) => p.stage === 'Published').length;
-  const kpiPages = document.getElementById('kpi-pages-count');
-  const kpiDone = document.getElementById('kpi-done-count');
-  const kpiVault = document.getElementById('kpi-vault-count');
-  const kpiEarn = document.getElementById('kpi-earn-val');
-
-  if (kpiPages) kpiPages.textContent = AppState.pages.length;
-  if (kpiDone) kpiDone.textContent = `${totalDone} / ${totalTarget}`;
-  if (kpiVault) kpiVault.textContent = AppState.vault.filter((v) => v.status !== 'Used').length;
-  if (kpiEarn) kpiEarn.textContent = `₹${todayEarning.toLocaleString('en-IN')}`;
+  document.getElementById('kpi-pages-count').textContent = AppState.pages.length;
+  document.getElementById('kpi-done-count').textContent = `${totalDone} / ${totalTarget}`;
+  document.getElementById('kpi-vault-count').textContent = AppState.vault.filter((v) => v.status !== 'Used').length;
+  document.getElementById('kpi-earn-val').textContent = `₹${todayEarning.toLocaleString('en-IN')}`;
 
   if (!AppState.pages.length) {
-    grid.innerHTML = `<div class="card muted">No pages yet. Click "+ Add Page" to set up FB, YT, or IG targets.</div>`;
+    grid.innerHTML = `
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:24px;">
+        <p style="font-weight:600;margin-bottom:6px;">No Pages / Channels Configured Yet</p>
+        <p class="muted">Click "+ Add Page" above to add your Facebook Pages, YouTube, or Instagram accounts.</p>
+      </div>`;
   } else {
     grid.innerHTML = AppState.pages.map((page) => {
       const doneCount = todaysPosts.filter(
@@ -73,7 +72,7 @@ export function renderBossDashboard() {
               [${doneCount}/${target} Done]
             </strong>
           </div>
-          <div style="font-weight:600;font-size:0.95rem;">${escapeHTML(page.page_name)}</div>
+          <div style="font-weight:600;font-size:0.98rem;">${escapeHTML(page.page_name)}</div>
           <div class="muted">${escapeHTML(page.niche || 'General')}</div>
           <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
@@ -81,7 +80,6 @@ export function renderBossDashboard() {
     }).join('');
   }
 
-  // Priority Queue filtered by Energy
   const pendingVault = AppState.vault.filter((v) => {
     if (v.status === 'Used') return false;
     if (energyFilter !== 'ALL' && v.energy_required !== energyFilter) return false;
@@ -89,7 +87,10 @@ export function renderBossDashboard() {
   }).slice(0, 8);
 
   if (!pendingVault.length) {
-    queueList.innerHTML = `<div class="card muted">No matching ideas in queue for "${energyFilter}".</div>`;
+    queueList.innerHTML = `
+      <div class="card muted" style="text-align:center;padding:20px;">
+        No pending ideas in queue. Go to <strong>💡 Vault</strong> tab to add your Notion ideas!
+      </div>`;
   } else {
     queueList.innerHTML = pendingVault.map((item) => `
       <div class="card row-between">
@@ -106,7 +107,6 @@ export function renderBossDashboard() {
   }
 }
 
-// Add Page UI Controls
 const addPageBox = document.getElementById('add-page-box');
 document.getElementById('open-add-page-btn').addEventListener('click', () => addPageBox.classList.remove('hidden'));
 document.getElementById('cancel-page-btn').addEventListener('click', () => addPageBox.classList.add('hidden'));
@@ -118,8 +118,19 @@ document.getElementById('save-page-btn').addEventListener('click', async () => {
   const daily_target = parseInt(document.getElementById('new-page-target').value, 10) || 5;
   const priority_rank = parseInt(document.getElementById('new-page-priority').value, 10) || 1;
 
-  if (!page_name) return;
-  await supabase.from('pages_and_channels').insert([{ page_name, platform, niche, daily_target, priority_rank }]);
+  if (!page_name) {
+    alert('Please enter a Page Name first.');
+    return;
+  }
+  const { error } = await supabase
+    .from('pages_and_channels')
+    .insert([{ page_name, platform, niche, daily_target, priority_rank }]);
+
+  if (error) {
+    alert('Error saving page: ' + error.message);
+    return;
+  }
+
   document.getElementById('new-page-name').value = '';
   document.getElementById('new-page-niche').value = '';
   addPageBox.classList.add('hidden');
@@ -127,4 +138,3 @@ document.getElementById('save-page-btn').addEventListener('click', async () => {
 });
 
 document.getElementById('energy-filter').addEventListener('change', renderBossDashboard);
-window.addEventListener('mytrixo:ready', refreshAllData);
