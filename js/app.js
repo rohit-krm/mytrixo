@@ -1,13 +1,18 @@
 import { supabase, AppState, todayISO, escapeHTML } from './config.js';
 
-document.querySelectorAll('.nav-item').forEach((btn) => {
+// Tab Switching
+document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     btn.classList.add('active');
-    const target = document.getElementById(btn.dataset.target);
-    if (target) target.classList.add('active');
+    document.getElementById(btn.dataset.target)?.classList.add('active');
+    document.getElementById('topbar-title').textContent = btn.dataset.title;
   });
+});
+
+document.getElementById('close-modal-btn').addEventListener('click', () => {
+  document.getElementById('action-modal').classList.add('hidden');
 });
 
 export async function refreshAllData() {
@@ -18,10 +23,6 @@ export async function refreshAllData() {
     supabase.from('daily_production_board').select('*').order('created_at', { ascending: false }),
     supabase.from('ai_reminders_and_logs').select('*').order('created_at', { ascending: false })
   ]);
-
-  if (pagesRes.error) {
-    console.error('Supabase error:', pagesRes.error.message);
-  }
 
   AppState.pages = pagesRes.data || [];
   AppState.sops = sopsRes.data || [];
@@ -36,105 +37,93 @@ export async function refreshAllData() {
 export function renderBossDashboard() {
   const grid = document.getElementById('page-cards-grid');
   const queueList = document.getElementById('dashboard-queue-list');
-  const earningBadge = document.getElementById('header-earning-badge');
   const energyFilter = document.getElementById('energy-filter').value;
   const today = todayISO();
 
   const todaysPosts = AppState.production.filter((p) => p.work_date === today);
   const todayEarning = todaysPosts.reduce((sum, p) => sum + Number(p.earning_inr || 0), 0);
-  earningBadge.textContent = `₹${todayEarning.toLocaleString('en-IN')} Today`;
-
   const totalTarget = AppState.pages.reduce((s, p) => s + Number(p.daily_target || 0), 0);
   const totalDone = todaysPosts.filter((p) => p.stage === 'Published').length;
-  document.getElementById('kpi-pages-count').textContent = AppState.pages.length;
-  document.getElementById('kpi-done-count').textContent = `${totalDone} / ${totalTarget}`;
-  document.getElementById('kpi-vault-count').textContent = AppState.vault.filter((v) => v.status !== 'Used').length;
-  document.getElementById('kpi-earn-val').textContent = `₹${todayEarning.toLocaleString('en-IN')}`;
+
+  document.getElementById('header-earning-badge').textContent = `₹${todayEarning.toLocaleString('en-IN')}`;
+  document.getElementById('kpi-pages').textContent = AppState.pages.length;
+  document.getElementById('kpi-done').textContent = `${totalDone}/${totalTarget}`;
+  document.getElementById('kpi-vault').textContent = AppState.vault.filter((v) => v.status !== 'Used').length;
+  document.getElementById('kpi-earn').textContent = `₹${todayEarning.toLocaleString('en-IN')}`;
 
   if (!AppState.pages.length) {
-    grid.innerHTML = `
-      <div class="card" style="grid-column:1/-1;text-align:center;padding:24px;">
-        <p style="font-weight:600;margin-bottom:6px;">No Pages / Channels Configured Yet</p>
-        <p class="muted">Click "+ Add Page" above to add your Facebook Pages, YouTube, or Instagram accounts.</p>
-      </div>`;
+    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No channels added. Click "+ Add Channel".</div>`;
   } else {
     grid.innerHTML = AppState.pages.map((page) => {
-      const doneCount = todaysPosts.filter(
-        (p) => p.page_id === page.id && p.stage === 'Published'
-      ).length;
+      const done = todaysPosts.filter((p) => p.page_id === page.id && p.stage === 'Published').length;
       const target = page.daily_target || 1;
-      const pct = Math.min(100, Math.round((doneCount / target) * 100));
+      const pct = Math.min(100, Math.round((done / target) * 100));
       return `
-        <div class="page-target-card">
-          <div class="row-between">
-            <span class="pill">#${page.priority_rank} • ${escapeHTML(page.platform)}</span>
-            <strong style="font-size:0.85rem;color:${doneCount >= target ? 'var(--success)' : 'var(--text-main)'}">
-              [${doneCount}/${target} Done]
-            </strong>
+        <div class="card page-card">
+          <div class="row">
+            <span class="tag">#${page.priority_rank} • ${escapeHTML(page.platform)}</span>
+            <strong style="font-size:0.84rem;color:${done >= target ? 'var(--green)' : 'var(--text)'}">${done}/${target}</strong>
           </div>
-          <div style="font-weight:600;font-size:0.98rem;">${escapeHTML(page.page_name)}</div>
-          <div class="muted">${escapeHTML(page.niche || 'General')}</div>
-          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="font-weight:600;font-size:0.95rem;">${escapeHTML(page.page_name)}</div>
+          <div class="row">
+            <span class="muted">${escapeHTML(page.niche || 'General')}</span>
+            <button class="btn-ghost del-page-btn" data-id="${page.id}" style="padding:2px 6px;font-size:0.75rem;">Delete</button>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         </div>
       `;
     }).join('');
   }
 
-  const pendingVault = AppState.vault.filter((v) => {
-    if (v.status === 'Used') return false;
-    if (energyFilter !== 'ALL' && v.energy_required !== energyFilter) return false;
-    return true;
-  }).slice(0, 8);
-
-  if (!pendingVault.length) {
-    queueList.innerHTML = `
-      <div class="card muted" style="text-align:center;padding:20px;">
-        No pending ideas in queue. Go to <strong>💡 Vault</strong> tab to add your Notion ideas!
-      </div>`;
-  } else {
-    queueList.innerHTML = pendingVault.map((item) => `
-      <div class="card row-between">
+  const queue = AppState.vault.filter((v) => v.status !== 'Used' && (energyFilter === 'ALL' || v.energy_required === energyFilter)).slice(0, 6);
+  queueList.innerHTML = queue.length
+    ? queue.map((item) => `
+      <div class="card row">
         <div>
-          <div style="font-weight:600;font-size:0.92rem;">${escapeHTML(item.raw_idea)}</div>
-          <div class="muted mt-10">
-            ${escapeHTML(item.niche_tag || 'Untagged')} • ${item.energy_required} Energy
-            ${item.monetization_angle ? `• 💰 ${escapeHTML(item.monetization_angle)}` : ''}
-          </div>
+          <div style="font-weight:500;font-size:0.9rem;">${escapeHTML(item.raw_idea)}</div>
+          <div class="muted" style="margin-top:4px;">${escapeHTML(item.niche_tag || 'General')} • ${item.energy_required}</div>
         </div>
-        <button class="btn-small send-to-prod-btn" data-id="${item.id}">Create →</button>
+        <button class="btn-secondary send-to-prod-btn" data-id="${item.id}">Create</button>
       </div>
-    `).join('');
-  }
+    `).join('')
+    : `<div class="empty-box">Queue empty.</div>`;
 }
 
-const addPageBox = document.getElementById('add-page-box');
-document.getElementById('open-add-page-btn').addEventListener('click', () => addPageBox.classList.remove('hidden'));
-document.getElementById('cancel-page-btn').addEventListener('click', () => addPageBox.classList.add('hidden'));
+// Add Channel Modal
+document.getElementById('open-add-page-btn').addEventListener('click', () => {
+  const modal = document.getElementById('action-modal');
+  document.getElementById('modal-title').textContent = 'Add Channel';
+  document.getElementById('modal-body').innerHTML = `
+    <input type="text" id="m-page-name" placeholder="Page Name" />
+    <select id="m-page-plat"><option value="FB">Facebook</option><option value="YT">YouTube</option><option value="IG">Instagram</option></select>
+    <input type="text" id="m-page-niche" placeholder="Niche" />
+    <input type="number" id="m-page-target" placeholder="Daily Target" value="5" />
+    <input type="number" id="m-page-prio" placeholder="Priority (1 = Top)" value="1" />
+    <button id="m-save-page" class="btn-primary">Save Channel</button>
+  `;
+  modal.classList.remove('hidden');
 
-document.getElementById('save-page-btn').addEventListener('click', async () => {
-  const page_name = document.getElementById('new-page-name').value.trim();
-  const platform = document.getElementById('new-page-platform').value;
-  const niche = document.getElementById('new-page-niche').value.trim();
-  const daily_target = parseInt(document.getElementById('new-page-target').value, 10) || 5;
-  const priority_rank = parseInt(document.getElementById('new-page-priority').value, 10) || 1;
+  document.getElementById('m-save-page').onclick = async () => {
+    const page_name = document.getElementById('m-page-name').value.trim();
+    if (!page_name) return;
+    await supabase.from('pages_and_channels').insert([{
+      page_name,
+      platform: document.getElementById('m-page-plat').value,
+      niche: document.getElementById('m-page-niche').value.trim(),
+      daily_target: parseInt(document.getElementById('m-page-target').value, 10) || 5,
+      priority_rank: parseInt(document.getElementById('m-page-prio').value, 10) || 1
+    }]);
+    modal.classList.add('hidden');
+    await refreshAllData();
+  };
+});
 
-  if (!page_name) {
-    alert('Please enter a Page Name first.');
-    return;
+document.addEventListener('click', async (e) => {
+  if (e.target.classList.contains('del-page-btn')) {
+    if (!confirm('Delete this channel and its logs?')) return;
+    await supabase.from('pages_and_channels').delete().eq('id', e.target.dataset.id);
+    await refreshAllData();
   }
-  const { error } = await supabase
-    .from('pages_and_channels')
-    .insert([{ page_name, platform, niche, daily_target, priority_rank }]);
-
-  if (error) {
-    alert('Error saving page: ' + error.message);
-    return;
-  }
-
-  document.getElementById('new-page-name').value = '';
-  document.getElementById('new-page-niche').value = '';
-  addPageBox.classList.add('hidden');
-  await refreshAllData();
 });
 
 document.getElementById('energy-filter').addEventListener('change', renderBossDashboard);
