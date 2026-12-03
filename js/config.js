@@ -11,6 +11,9 @@ export const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON
 // Shared live state across all modules
 export const AppState = {
   user: null,
+  cloudPin: null,
+  geminiKey: '',
+  ventures: [],
   pages: [],
   sops: [],
   vault: [],
