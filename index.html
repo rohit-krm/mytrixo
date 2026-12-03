@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0f19" />
+  <meta name="theme-color" content="#090d16" />
   <title>MyTrixo — Boss-Employee Content & Earning OS</title>
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
-  <link rel="stylesheet" href="/css/theme.css" />
-  <link rel="stylesheet" href="/css/components.css" />
-  <!-- Supabase JS SDK -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="css/theme.css?v=2" />
+  <link rel="stylesheet" href="css/components.css?v=2" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -19,8 +18,8 @@
     <div class="auth-card">
       <div class="brand-badge">MT</div>
       <h1>MyTrixo</h1>
-      <p>Personal Boss–Employee Content & Earning OS</p>
-      <button id="google-login-btn" class="btn-primary full-width">
+      <p class="muted">Boss–Employee Content & Earning Operating System</p>
+      <button id="google-login-btn" class="btn-primary full-width mt-10">
         Continue with Google
       </button>
       <p id="auth-error" class="error-text hidden"></p>
@@ -40,207 +39,249 @@
     </div>
   </div>
 
-  <!-- 3. MAIN APP SHELL -->
-  <div id="app-shell" class="hidden">
-    <!-- Top Header -->
-    <header class="top-bar">
-      <div class="top-left">
+  <!-- 3. MAIN APP SHELL (DESKTOP SIDEBAR + MOBILE BOTTOM BAR) -->
+  <div id="app-shell" class="app-layout hidden">
+
+    <!-- Desktop Left Rail / Mobile Bottom Nav -->
+    <nav class="nav-rail">
+      <div class="rail-brand">
         <span class="logo-dot"></span>
-        <span class="app-title">MyTrixo</span>
+        <span>MyTrixo</span>
       </div>
-      <div class="top-right">
-        <span id="header-earning-badge" class="earning-pill">₹0 Today</span>
-        <button id="lock-app-btn" class="icon-btn" title="Lock App">🔒</button>
+      <div class="nav-items-wrap">
+        <button class="nav-item active" data-target="tab-dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Boss</span>
+        </button>
+        <button class="nav-item" data-target="tab-vault">
+          <span class="nav-icon">💡</span>
+          <span class="nav-label">Vault</span>
+        </button>
+        <button class="nav-item" data-target="tab-create">
+          <span class="nav-icon">🎬</span>
+          <span class="nav-label">Create</span>
+        </button>
+        <button class="nav-item" data-target="tab-sop">
+          <span class="nav-icon">💰</span>
+          <span class="nav-label">SOP & ₹</span>
+        </button>
+        <button class="nav-item" data-target="tab-ai">
+          <span class="nav-icon">🤖</span>
+          <span class="nav-label">AI & Alerts</span>
+        </button>
       </div>
-    </header>
-
-    <!-- Main Scrollable Content Area -->
-    <main class="main-container">
-
-      <!-- TAB 1: DASHBOARD (BOSS VIEW) -->
-      <section id="tab-dashboard" class="tab-view active">
-        <div class="section-header">
-          <h2>Page Targets (Today)</h2>
-          <button id="open-add-page-btn" class="btn-small">+ Add Page</button>
-        </div>
-        <!-- Live Target Cards: e.g. FB Page 1 [4/6 Done] -->
-        <div id="page-cards-grid" class="cards-grid"></div>
-
-        <!-- Add Page Inline Form (Hidden by default) -->
-        <div id="add-page-box" class="card hidden">
-          <h3>Add New Channel / Page</h3>
-          <div class="form-grid">
-            <input type="text" id="new-page-name" placeholder="Page Name (e.g. FB Fact Hub)" />
-            <select id="new-page-platform">
-              <option value="FB">Facebook (FB)</option>
-              <option value="YT">YouTube (YT)</option>
-              <option value="IG">Instagram (IG)</option>
-              <option value="Other">Other</option>
-            </select>
-            <input type="text" id="new-page-niche" placeholder="Niche (e.g. Motivation, Real Estate)" />
-            <input type="number" id="new-page-target" placeholder="Daily Target (e.g. 6)" value="5" />
-            <input type="number" id="new-page-priority" placeholder="Priority Rank (1 = Highest)" value="1" />
-          </div>
-          <div class="row-actions">
-            <button id="save-page-btn" class="btn-primary">Save Page</button>
-            <button id="cancel-page-btn" class="btn-ghost">Cancel</button>
-          </div>
-        </div>
-
-        <!-- Energy Filter & Active Queue -->
-        <div class="section-header mt-20">
-          <h2>Priority Queue</h2>
-          <select id="energy-filter" class="compact-select">
-            <option value="ALL">All Energy Levels</option>
-            <option value="High">⚡ High Energy (Create)</option>
-            <option value="Medium">🔋 Medium Energy</option>
-            <option value="Low">🪫 Low Energy (Quick/Sort)</option>
-          </select>
-        </div>
-        <div id="dashboard-queue-list" class="stack-list"></div>
-      </section>
-
-      <!-- TAB 2: INSPIRATION VAULT (IDEAS) -->
-      <section id="tab-vault" class="tab-view">
-        <div class="section-header">
-          <h2>Inspiration Vault</h2>
-          <span id="vault-count-badge" class="pill">0 Ideas</span>
-        </div>
-        <div class="card">
-          <textarea id="vault-idea-input" rows="2" placeholder="Paste Notion idea, hook, or dictate via voice..."></textarea>
-          <div class="form-grid mt-10">
-            <input type="text" id="vault-niche-input" placeholder="Niche / Page Tag" />
-            <select id="vault-energy-input">
-              <option value="High">⚡ High Energy</option>
-              <option value="Medium" selected>🔋 Medium Energy</option>
-              <option value="Low">🪫 Low Energy</option>
-            </select>
-            <input type="text" id="vault-money-input" placeholder="Monetization Angle (e.g. Bonus, Lead)" />
-          </div>
-          <button id="save-vault-btn" class="btn-primary full-width mt-10">+ Save to Vault</button>
-        </div>
-        <div id="vault-list" class="stack-list mt-15"></div>
-      </section>
-
-      <!-- TAB 3: CREATE (EMPLOYEE EXECUTION + CHECKLIST) -->
-      <section id="tab-create" class="tab-view">
-        <div class="section-header">
-          <h2>Production Room</h2>
-          <button id="new-prod-toggle-btn" class="btn-small">+ New Post</button>
-        </div>
-
-        <div id="new-prod-box" class="card">
-          <select id="prod-page-select"></select>
-          <input type="text" id="prod-title-input" class="mt-10" placeholder="Video / Reel Topic Title" />
-          <div class="form-grid mt-10">
-            <select id="prod-format-select">
-              <option value="Reel">Reel</option>
-              <option value="Short">YT Short</option>
-              <option value="Long_Video">Long Video</option>
-              <option value="Post">Image/Text Post</option>
-            </select>
-            <select id="prod-stage-select">
-              <option value="Scripted">1. Scripted</option>
-              <option value="Edited">2. Edited</option>
-              <option value="Checklist_Verified">3. Checklist Verified</option>
-              <option value="Published">4. Published</option>
-            </select>
-          </div>
-          <!-- Auto-loaded SOP & Mandatory Checklist Preview -->
-          <div id="active-sop-preview" class="sop-box mt-10 hidden"></div>
-          <button id="save-prod-btn" class="btn-primary full-width mt-10">Add to Today's Board</button>
-        </div>
-
-        <div id="production-list" class="stack-list mt-15"></div>
-      </section>
-
-      <!-- TAB 4: SOP & EARNINGS MANAGER -->
-      <section id="tab-sop" class="tab-view">
-        <div class="section-header">
-          <h2>SOP Rules & Earnings (₹)</h2>
-        </div>
-        <div class="card">
-          <h3>Page SOP & Checklist Setup</h3>
-          <select id="sop-page-select" class="mt-10"></select>
-          <textarea id="sop-rules-input" rows="3" class="mt-10" placeholder="Write page rules, hook style, font/music setup..."></textarea>
-          <textarea id="sop-prompt-input" rows="2" class="mt-10" placeholder="AI Prompt Template for fast script/caption..."></textarea>
-          <input type="text" id="sop-checklist-input" class="mt-10" placeholder="Mandatory Checklist (comma separated: No watermark, Hook in 3s, CTA)" />
-          <button id="save-sop-btn" class="btn-primary full-width mt-10">Save Page SOP</button>
-        </div>
-
-        <div class="section-header mt-20">
-          <h2>Log Earnings & Feedback</h2>
-        </div>
-        <div id="earnings-log-list" class="stack-list"></div>
-      </section>
-
-      <!-- TAB 5: AI ASSISTANT & ORGANIZED REMINDERS (RIGHTMOST) -->
-      <section id="tab-ai" class="tab-view">
-        <div class="section-header">
-          <h2>Reminders & AI Co-Pilot</h2>
-          <button id="ai-daily-brief-btn" class="btn-small">✨ Daily Brief</button>
-        </div>
-
-        <!-- Organized Reminders Card -->
-        <div class="card">
-          <div class="row-between">
-            <h3>📌 Organized Reminders</h3>
-          </div>
-          <div class="inline-add mt-10">
-            <input type="text" id="reminder-input" placeholder="Add reminder (e.g. Post 4 reels on FB1 by 6 PM)" />
-            <button id="add-reminder-btn" class="btn-primary">Add</button>
-          </div>
-          <div id="reminders-list" class="stack-list mt-10"></div>
-        </div>
-
-        <!-- AI Chat Box -->
-        <div class="card ai-chat-card mt-15">
-          <div class="row-between">
-            <h3>🤖 MyTrixo AI Assistant</h3>
-            <button id="set-gemini-key-btn" class="btn-ghost small-text">⚙️ API Key</button>
-          </div>
-          <div id="ai-chat-messages" class="chat-window mt-10">
-            <div class="ai-msg">Namaste Rohit! Main aapke live targets, pending reels aur earnings ko dekh sakta hoon. Poochiye kya karna hai?</div>
-          </div>
-          <div class="inline-add mt-10">
-            <input type="text" id="ai-chat-input" placeholder="Ask about targets, hooks, or priority..." />
-            <button id="ai-send-btn" class="btn-primary">Send</button>
-          </div>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- BOTTOM 5 NAVIGATION TABS (AI ASSISTANT ON FAR RIGHT) -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-target="tab-dashboard">
-        <span class="nav-icon">📊</span>
-        <span class="nav-label">Boss</span>
-      </button>
-      <button class="nav-item" data-target="tab-vault">
-        <span class="nav-icon">💡</span>
-        <span class="nav-label">Vault</span>
-      </button>
-      <button class="nav-item" data-target="tab-create">
-        <span class="nav-icon">🎬</span>
-        <span class="nav-label">Create</span>
-      </button>
-      <button class="nav-item" data-target="tab-sop">
-        <span class="nav-icon">💰</span>
-        <span class="nav-label">SOP & ₹</span>
-      </button>
-      <button class="nav-item" data-target="tab-ai">
-        <span class="nav-icon">🤖</span>
-        <span class="nav-label">AI & Alerts</span>
-      </button>
     </nav>
+
+    <!-- Right Content Area -->
+    <div class="content-area">
+      <!-- Top Header -->
+      <header class="top-bar">
+        <div class="top-left">
+          <span class="mobile-logo-dot"></span>
+          <span class="app-title">MyTrixo <span class="badge-pro">OS</span></span>
+        </div>
+        <div class="top-right">
+          <span id="header-earning-badge" class="earning-pill">₹0 Today</span>
+          <button id="lock-app-btn" class="icon-btn" title="Lock App">🔒</button>
+        </div>
+      </header>
+
+      <main class="main-container">
+
+        <!-- TAB 1: DASHBOARD (BOSS VIEW) -->
+        <section id="tab-dashboard" class="tab-view active">
+          <!-- KPI Overview Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <span class="kpi-label">Active Channels</span>
+              <strong id="kpi-pages-count" class="kpi-val">0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Today's Output</span>
+              <strong id="kpi-done-count" class="kpi-val">0 / 0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Vault Ideas</span>
+              <strong id="kpi-vault-count" class="kpi-val">0</strong>
+            </div>
+            <div class="kpi-box highlight-kpi">
+              <span class="kpi-label">Today's Earning</span>
+              <strong id="kpi-earn-val" class="kpi-val">₹0</strong>
+            </div>
+          </div>
+
+          <div class="section-header mt-20">
+            <div>
+              <h2>Page Targets (Today)</h2>
+              <p class="muted">Priority-ranked execution tracker</p>
+            </div>
+            <button id="open-add-page-btn" class="btn-primary btn-sm">+ Add Page</button>
+          </div>
+
+          <!-- Live Target Cards Grid -->
+          <div id="page-cards-grid" class="cards-grid"></div>
+
+          <!-- Add Page Inline Card -->
+          <div id="add-page-box" class="card mt-15 hidden">
+            <h3>Add New Channel / Page</h3>
+            <div class="form-grid mt-10">
+              <input type="text" id="new-page-name" placeholder="Page Name (e.g. FB Fact Hub)" />
+              <select id="new-page-platform">
+                <option value="FB">Facebook (FB)</option>
+                <option value="YT">YouTube (YT)</option>
+                <option value="IG">Instagram (IG)</option>
+                <option value="Other">Other</option>
+              </select>
+              <input type="text" id="new-page-niche" placeholder="Niche (e.g. Motivation, Real Estate)" />
+              <input type="number" id="new-page-target" placeholder="Daily Target (e.g. 6)" value="5" />
+              <input type="number" id="new-page-priority" placeholder="Priority Rank (1 = Top)" value="1" />
+            </div>
+            <div class="row-actions">
+              <button id="save-page-btn" class="btn-primary">Save Page</button>
+              <button id="cancel-page-btn" class="btn-ghost">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Energy Filter & Priority Queue -->
+          <div class="section-header mt-24">
+            <div>
+              <h2>Priority Idea Queue</h2>
+              <p class="muted">Filter tasks by your current mental energy</p>
+            </div>
+            <select id="energy-filter" class="compact-select">
+              <option value="ALL">All Energy Levels</option>
+              <option value="High">⚡ High Energy (Create)</option>
+              <option value="Medium">🔋 Medium Energy</option>
+              <option value="Low">🪫 Low Energy (Quick)</option>
+            </select>
+          </div>
+          <div id="dashboard-queue-list" class="stack-list"></div>
+        </section>
+
+        <!-- TAB 2: INSPIRATION VAULT -->
+        <section id="tab-vault" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>Inspiration Vault</h2>
+              <p class="muted">Capture Notion ideas & assign monetization angles</p>
+            </div>
+            <span id="vault-count-badge" class="pill">0 Ideas</span>
+          </div>
+          <div class="card">
+            <textarea id="vault-idea-input" rows="2" placeholder="Paste Notion idea, hook, or dictate via voice..."></textarea>
+            <div class="form-grid mt-10">
+              <input type="text" id="vault-niche-input" placeholder="Niche / Page Tag" />
+              <select id="vault-energy-input">
+                <option value="High">⚡ High Energy</option>
+                <option value="Medium" selected>🔋 Medium Energy</option>
+                <option value="Low">🪫 Low Energy</option>
+              </select>
+              <input type="text" id="vault-money-input" placeholder="Monetization (e.g. FB Bonus, Leads)" />
+            </div>
+            <button id="save-vault-btn" class="btn-primary full-width mt-10">+ Save to Vault</button>
+          </div>
+          <div id="vault-list" class="stack-list mt-15"></div>
+        </section>
+
+        <!-- TAB 3: CREATE (PRODUCTION ROOM) -->
+        <section id="tab-create" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>Production Room</h2>
+              <p class="muted">Execute with page SOPs & mandatory checklists</p>
+            </div>
+          </div>
+
+          <div id="new-prod-box" class="card">
+            <select id="prod-page-select"></select>
+            <input type="text" id="prod-title-input" class="mt-10" placeholder="Video / Reel Topic Title" />
+            <div class="form-grid mt-10">
+              <select id="prod-format-select">
+                <option value="Reel">Reel</option>
+                <option value="Short">YT Short</option>
+                <option value="Long_Video">Long Video</option>
+                <option value="Post">Image/Text Post</option>
+              </select>
+              <select id="prod-stage-select">
+                <option value="Scripted">1. Scripted</option>
+                <option value="Edited">2. Edited</option>
+                <option value="Checklist_Verified">3. Checklist Verified</option>
+                <option value="Published">4. Published</option>
+              </select>
+            </div>
+            <div id="active-sop-preview" class="sop-box mt-10 hidden"></div>
+            <button id="save-prod-btn" class="btn-primary full-width mt-10">+ Add to Today's Board</button>
+          </div>
+
+          <div id="production-list" class="stack-list mt-15"></div>
+        </section>
+
+        <!-- TAB 4: SOP & EARNINGS MANAGER -->
+        <section id="tab-sop" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>SOP Rules & Earnings (₹)</h2>
+              <p class="muted">Standardize quality & track ROI per post</p>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Page SOP & Mandatory Checklist</h3>
+            <select id="sop-page-select" class="mt-10"></select>
+            <textarea id="sop-rules-input" rows="3" class="mt-10" placeholder="Write page rules, hook style, font/music setup..."></textarea>
+            <textarea id="sop-prompt-input" rows="2" class="mt-10" placeholder="AI Prompt Template for fast script/caption..."></textarea>
+            <input type="text" id="sop-checklist-input" class="mt-10" placeholder="Mandatory Checklist (comma separated: No watermark, Hook in 3s, CTA)" />
+            <button id="save-sop-btn" class="btn-primary full-width mt-10">Save Page SOP</button>
+          </div>
+
+          <div class="section-header mt-24">
+            <h2>Log Earnings & Audience Lessons</h2>
+          </div>
+          <div id="earnings-log-list" class="stack-list"></div>
+        </section>
+
+        <!-- TAB 5: AI ASSISTANT & ORGANIZED REMINDERS -->
+        <section id="tab-ai" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>AI Co-Pilot & Reminders</h2>
+              <p class="muted">Live target analysis, hooks & alerts</p>
+            </div>
+            <button id="ai-daily-brief-btn" class="btn-primary btn-sm">✨ Daily Brief</button>
+          </div>
+
+          <div class="card">
+            <h3>📌 Organized Reminders</h3>
+            <div class="inline-add mt-10">
+              <input type="text" id="reminder-input" placeholder="Add reminder (e.g. Post 4 reels on FB1 by 6 PM)" />
+              <button id="add-reminder-btn" class="btn-primary">Add</button>
+            </div>
+            <div id="reminders-list" class="stack-list mt-10"></div>
+          </div>
+
+          <div class="card ai-chat-card mt-15">
+            <div class="row-between">
+              <h3>🤖 MyTrixo AI Assistant</h3>
+              <button id="set-gemini-key-btn" class="btn-ghost small-text">⚙️ API Key</button>
+            </div>
+            <div id="ai-chat-messages" class="chat-window mt-10">
+              <div class="ai-msg">Namaste Rohit! Main aapke live targets, pending reels aur earnings ko dekh sakta hoon. Poochiye kya karna hai?</div>
+            </div>
+            <div class="inline-add mt-10">
+              <input type="text" id="ai-chat-input" placeholder="Ask about targets, hooks, or priority..." />
+              <button id="ai-send-btn" class="btn-primary">Send</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
   </div>
 
   <!-- Modular ES6 Scripts -->
-  <script type="module" src="/js/auth.js"></script>
-  <script type="module" src="/js/app.js"></script>
-  <script type="module" src="/js/vault-create.js"></script>
-  <script type="module" src="/js/sop-earnings.js"></script>
-  <script type="module" src="/js/ai-assistant.js"></script>
+  <script type="module" src="js/auth.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/vault-create.js"></script>
+  <script type="module" src="js/sop-earnings.js"></script>
+  <script type="module" src="js/ai-assistant.js"></script>
 </body>
 </html>
