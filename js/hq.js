@@ -4,6 +4,17 @@ let currentOpenId = null;
 let autoSaveTimer = null;
 let isDirty = false;
 
+// Generate clean max 15-char URL slug from title
+function makeCleanSlug(title = '') {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 15)
+    .replace(/-+$/, '');
+  return base || ('pg-' + Math.random().toString(36).slice(2, 8));
+}
+
 export function renderHQ() {
   const grid = document.getElementById('hq-cards-grid');
   const filterStatus = document.getElementById('hq-status-filter')?.value || 'ALL';
@@ -30,31 +41,31 @@ export function renderHQ() {
   );
 
   if (!visible.length) {
-    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No channels here. Click "+ New" to create one.</div>`;
+    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No channels here. Click "+ New Channel" to create one.</div>`;
     return;
   }
 
   grid.innerHTML = visible.map((v) => {
     const pct = v.target_count > 0 ? Math.min(100, Math.round((v.completed_count / v.target_count) * 100)) : 0;
-    const statusColor = v.status === 'Active' ? 'var(--green)' : v.status === 'Hold' ? 'var(--amber)' : 'var(--muted)';
+    const statusColor = v.status === 'Active' ? '#0f766e' : v.status === 'Hold' ? '#d97706' : '#64748b';
     return `
       <div class="card page-card hq-card" data-id="${v.id}" style="cursor:pointer;">
         <div class="row">
           <span class="tag">#${v.priority_rank} • ${escapeHTML(v.phase)}</span>
           <span class="tag" style="color:${statusColor};border-color:${statusColor}44;">${escapeHTML(v.status)}</span>
         </div>
-        <div style="font-weight:600;font-size:1rem;margin-top:2px;">${escapeHTML(v.title)}</div>
+        <div style="font-weight:700;font-size:0.96rem;color:#0f172a;margin-top:2px;">${escapeHTML(v.title)}</div>
         <div class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
           ${escapeHTML(v.description || 'Open dedicated workspace...')}
         </div>
         <div class="row" style="margin-top:4px;font-size:0.78rem;">
-          <span class="muted">Focus: <strong style="color:var(--text)">${escapeHTML(v.focus_level)}</strong></span>
-          <span style="font-weight:600;">${v.completed_count}/${v.target_count} (${v.target_freq})</span>
+          <span class="muted">Focus: <strong style="color:#0f172a">${escapeHTML(v.focus_level)}</strong></span>
+          <span style="font-weight:600;color:#0f172a;">${v.completed_count}/${v.target_count} (${v.target_freq})</span>
         </div>
         <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         <div class="row" style="margin-top:6px;">
           <span class="muted" style="font-size:0.75rem;">${v.income_timeline ? `⏱ ${escapeHTML(v.income_timeline)}` : 'Open →'}</span>
-          <button class="btn-secondary inc-target-btn" data-id="${v.id}" style="padding:4px 10px;font-size:0.78rem;">+1 Done</button>
+          <button class="btn-secondary inc-target-btn" data-id="${v.id}" style="padding:4px 10px;font-size:0.76rem;">+1 Done</button>
         </div>
       </div>
     `;
@@ -74,7 +85,7 @@ function renderLinkedViews(ventureId) {
     ? linkedModels.map((m) => `
       <div class="card row">
         <div>
-          <div style="font-weight:600;font-size:0.88rem;">${escapeHTML(m.model_name)}</div>
+          <div style="font-weight:600;font-size:0.86rem;color:#0f172a;">${escapeHTML(m.model_name)}</div>
           <div class="muted">${escapeHTML(m.format)}</div>
         </div>
         <button class="btn-secondary copy-prompt-btn" data-id="${m.id}">Copy Prompt</button>
@@ -87,7 +98,7 @@ function renderLinkedViews(ventureId) {
     ? linkedPipe.map((p) => `
       <div class="card row">
         <div>
-          <div style="font-weight:500;font-size:0.88rem;">${escapeHTML(p.topic)}</div>
+          <div style="font-weight:500;font-size:0.86rem;color:#0f172a;">${escapeHTML(p.topic)}</div>
           <div class="muted">${escapeHTML(p.format)} • ${escapeHTML(p.stage)}</div>
         </div>
         <span class="tag">${p.earning_inr > 0 ? `₹${p.earning_inr}` : p.stage}</span>
@@ -97,8 +108,9 @@ function renderLinkedViews(ventureId) {
 }
 
 function collectWorkspacePayload() {
+  const title = document.getElementById('nd-title').value.trim() || 'Untitled';
   return {
-    title: document.getElementById('nd-title').value.trim() || 'Untitled',
+    title,
     description: document.getElementById('nd-desc').value.trim(),
     focus_level: document.getElementById('nd-focus').value,
     status: document.getElementById('nd-status').value,
@@ -116,7 +128,7 @@ function collectWorkspacePayload() {
   };
 }
 
-function setSyncBadge(text, color = 'var(--muted)') {
+function setSyncBadge(text, color = '#64748b') {
   const badge = document.getElementById('sync-status-badge');
   if (badge) {
     badge.textContent = text;
@@ -128,7 +140,7 @@ function triggerAutoSync() {
   if (!currentOpenId) return;
   isDirty = true;
   localStorage.setItem(`mytrixo_draft_${currentOpenId}`, JSON.stringify(collectWorkspacePayload()));
-  setSyncBadge('Saving...', 'var(--amber)');
+  setSyncBadge('Saving...', '#d97706');
   clearTimeout(autoSaveTimer);
   autoSaveTimer = setTimeout(() => flushCloudSync(), 1500);
 }
@@ -140,7 +152,7 @@ async function flushCloudSync() {
 
   const { error } = await supabase.from('hq_ventures').update(payload).eq('id', currentOpenId);
   if (error) {
-    setSyncBadge('Offline (Saved locally)', 'var(--red)');
+    setSyncBadge('Offline (Saved locally)', '#dc2626');
     return;
   }
 
@@ -148,21 +160,25 @@ async function flushCloudSync() {
   localStorage.removeItem(`mytrixo_draft_${currentOpenId}`);
   const idx = AppState.ventures.findIndex((v) => v.id === currentOpenId);
   if (idx !== -1) AppState.ventures[idx] = { ...AppState.ventures[idx], ...payload };
-  setSyncBadge('✓ Synced', 'var(--green)');
+  setSyncBadge('✓ Synced', '#0f766e');
 }
 
-export function openNotionWorkspace(id, pushUrl = true) {
-  const v = AppState.ventures.find((item) => item.id === id);
+export function openNotionWorkspace(idOrSlug, pushUrl = true) {
+  const v = AppState.ventures.find((item) => item.id === idOrSlug || item.slug === idOrSlug);
   if (!v) return;
-  currentOpenId = id;
+  currentOpenId = v.id;
   isDirty = false;
 
+  const cleanSlug = v.slug || makeCleanSlug(v.title);
   if (pushUrl) {
-    window.history.pushState({ pageId: id }, '', `${window.location.pathname}?page=${encodeURIComponent(id)}`);
+    const targetPath = `/hq/${cleanSlug}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ path: targetPath }, '', targetPath);
+    }
   }
 
   let activeData = v;
-  const localRaw = localStorage.getItem(`mytrixo_draft_${id}`);
+  const localRaw = localStorage.getItem(`mytrixo_draft_${v.id}`);
   if (localRaw) {
     try {
       const parsed = JSON.parse(localRaw);
@@ -187,11 +203,11 @@ export function openNotionWorkspace(id, pushUrl = true) {
   document.getElementById('nd-scale').value = activeData.scalability_score || '';
   document.getElementById('nd-editor').innerHTML = activeData.rich_doc_html || '';
 
-  renderLinkedViews(id);
+  renderLinkedViews(v.id);
   document.body.classList.add('dedicated-page-mode');
-  document.getElementById('view-hq').classList.remove('active');
+  document.querySelectorAll('.view').forEach((sec) => sec.classList.remove('active'));
   document.getElementById('notion-full-page').classList.remove('hidden');
-  setSyncBadge('✓ Synced', 'var(--green)');
+  setSyncBadge('✓ Synced', '#0f766e');
   window.scrollTo(0, 0);
 
   if (localRaw) flushCloudSync();
@@ -200,10 +216,15 @@ export function openNotionWorkspace(id, pushUrl = true) {
 export async function closeNotionWorkspace(pushUrl = true) {
   if (isDirty) await flushCloudSync();
   currentOpenId = null;
-  if (pushUrl) window.history.pushState({}, '', window.location.pathname);
+  if (pushUrl && window.location.pathname !== '/hq') {
+    window.history.pushState({ path: '/hq' }, '', '/hq');
+  }
   document.body.classList.remove('dedicated-page-mode');
   document.getElementById('notion-full-page').classList.add('hidden');
   document.getElementById('view-hq').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.route === '/hq');
+  });
   renderHQ();
 }
 
@@ -244,8 +265,15 @@ export function openNewVentureModal() {
   document.getElementById('nv-save-btn').onclick = async () => {
     const title = document.getElementById('nv-title').value.trim();
     if (!title) return alert('Title is required.');
-    const { data } = await supabase.from('hq_ventures').insert([{
+
+    let slug = makeCleanSlug(title);
+    if (AppState.ventures.some((v) => v.slug === slug)) {
+      slug = (slug.slice(0, 11) + '-' + Math.random().toString(36).slice(2, 5)).slice(0, 15);
+    }
+
+    const { data, error } = await supabase.from('hq_ventures').insert([{
       title,
+      slug,
       description: document.getElementById('nv-desc').value.trim(),
       focus_level: document.getElementById('nv-focus').value,
       status: document.getElementById('nv-status').value,
@@ -256,6 +284,8 @@ export function openNewVentureModal() {
       income_timeline: document.getElementById('nv-income').value.trim(),
       monetization_pathway: document.getElementById('nv-monetize').value.trim()
     }]).select().single();
+
+    if (error) return alert(error.message);
 
     modal.classList.add('hidden');
     await syncWorkspace();
@@ -290,10 +320,10 @@ function openPinDeleteGuard() {
   };
 }
 
-window.addEventListener('popstate', () => {
-  const urlPageId = new URLSearchParams(window.location.search).get('page');
-  if (urlPageId) openNotionWorkspace(urlPageId, false);
-  else closeNotionWorkspace(false);
+// Listen for /hq/<slug> route events from auth.js
+window.addEventListener('mytrixo:open-slug', (e) => {
+  const { slug, pushUrl } = e.detail || {};
+  if (slug) openNotionWorkspace(slug, pushUrl);
 });
 
 document.addEventListener('click', async (e) => {
@@ -317,10 +347,11 @@ document.addEventListener('click', async (e) => {
 });
 
 document.getElementById('hq-status-filter')?.addEventListener('change', renderHQ);
+
 window.addEventListener('mytrixo:synced', () => {
   renderHQ();
-  const urlPageId = new URLSearchParams(window.location.search).get('page');
-  if (urlPageId && !currentOpenId && AppState.ventures.some((v) => v.id === urlPageId)) {
-    openNotionWorkspace(urlPageId, false);
+  const slugMatch = window.location.pathname.match(/^\/hq\/([a-zA-Z0-9_-]{1,15})\/?$/);
+  if (slugMatch && !currentOpenId) {
+    openNotionWorkspace(slugMatch[1], false);
   }
 });
