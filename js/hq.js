@@ -4,7 +4,7 @@ let currentOpenId = null;
 let autoSaveTimer = null;
 let isDirty = false;
 
-// Generate clean max 15-char URL slug from title
+// Clean max 15-char URL slug generator
 function makeCleanSlug(title = '') {
   const base = title
     .toLowerCase()
@@ -28,20 +28,21 @@ export function renderHQ() {
   const dailyTotal = dailyItems.reduce((s, v) => s + (v.target_count || 0), 0);
   const weeklyDone = weeklyItems.reduce((s, v) => s + (v.completed_count || 0), 0);
   const weeklyTotal = weeklyItems.reduce((s, v) => s + (v.target_count || 0), 0);
-  const totalEarning = AppState.pipeline.reduce((s, p) => s + Number(p.earning_inr || 0), 0);
 
-  document.getElementById('kpi-active-count').textContent = activeItems.length;
-  document.getElementById('kpi-daily-target').textContent = `${dailyDone}/${dailyTotal}`;
-  document.getElementById('kpi-weekly-target').textContent = `${weeklyDone}/${weeklyTotal}`;
-  document.getElementById('kpi-earn').textContent = `₹${totalEarning.toLocaleString('en-IN')}`;
-  document.getElementById('header-earning-badge').textContent = `₹${totalEarning.toLocaleString('en-IN')}`;
+  const kpiActive = document.getElementById('kpi-active-count');
+  const kpiDaily = document.getElementById('kpi-daily-target');
+  const kpiWeekly = document.getElementById('kpi-weekly-target');
+
+  if (kpiActive) kpiActive.textContent = activeItems.length;
+  if (kpiDaily) kpiDaily.textContent = `${dailyDone}/${dailyTotal}`;
+  if (kpiWeekly) kpiWeekly.textContent = `${weeklyDone}/${weeklyTotal}`;
 
   const visible = AppState.ventures.filter((v) =>
     filterStatus === 'ALL' ? true : v.status === filterStatus
   );
 
   if (!visible.length) {
-    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No channels here. Click "+ New Channel" to create one.</div>`;
+    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No channels in this view. Click "+ New Channel" to create one.</div>`;
     return;
   }
 
@@ -54,18 +55,18 @@ export function renderHQ() {
           <span class="tag">#${v.priority_rank} • ${escapeHTML(v.phase)}</span>
           <span class="tag" style="color:${statusColor};border-color:${statusColor}44;">${escapeHTML(v.status)}</span>
         </div>
-        <div style="font-weight:700;font-size:0.96rem;color:#0f172a;margin-top:2px;">${escapeHTML(v.title)}</div>
+        <div style="font-weight:700;font-size:0.98rem;color:#0f172a;margin-top:2px;">${escapeHTML(v.title)}</div>
         <div class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
           ${escapeHTML(v.description || 'Open dedicated workspace...')}
         </div>
         <div class="row" style="margin-top:4px;font-size:0.78rem;">
           <span class="muted">Focus: <strong style="color:#0f172a">${escapeHTML(v.focus_level)}</strong></span>
-          <span style="font-weight:600;color:#0f172a;">${v.completed_count}/${v.target_count} (${v.target_freq})</span>
+          <span style="font-weight:700;color:#0f172a;">${v.completed_count}/${v.target_count} (${v.target_freq})</span>
         </div>
         <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         <div class="row" style="margin-top:6px;">
-          <span class="muted" style="font-size:0.75rem;">${v.income_timeline ? `⏱ ${escapeHTML(v.income_timeline)}` : 'Open →'}</span>
-          <button class="btn-secondary inc-target-btn" data-id="${v.id}" style="padding:4px 10px;font-size:0.76rem;">+1 Done</button>
+          <span class="muted" style="font-size:0.75rem;">${v.income_timeline ? `⏱ ${escapeHTML(v.income_timeline)}` : 'Open Page →'}</span>
+          <button class="btn-secondary inc-target-btn" data-id="${v.id}" style="padding:4px 11px;font-size:0.76rem;">+1 Done</button>
         </div>
       </div>
     `;
@@ -74,7 +75,7 @@ export function renderHQ() {
   if (currentOpenId) renderLinkedViews(currentOpenId);
 }
 
-// Render Relational Linked Views inside Dedicated Channel Page
+// Render Relational Linked Databases inside Dedicated Channel Page
 function renderLinkedViews(ventureId) {
   const modelsBox = document.getElementById('nd-linked-models');
   const pipeBox = document.getElementById('nd-linked-pipeline');
@@ -101,7 +102,7 @@ function renderLinkedViews(ventureId) {
           <div style="font-weight:500;font-size:0.86rem;color:#0f172a;">${escapeHTML(p.topic)}</div>
           <div class="muted">${escapeHTML(p.format)} • ${escapeHTML(p.stage)}</div>
         </div>
-        <span class="tag">${p.earning_inr > 0 ? `₹${p.earning_inr}` : p.stage}</span>
+        <span class="tag">${escapeHTML(p.stage)}</span>
       </div>
     `).join('')
     : `<div class="empty-box">No content linked yet.</div>`;
@@ -128,7 +129,7 @@ function collectWorkspacePayload() {
   };
 }
 
-function setSyncBadge(text, color = '#64748b') {
+function setSyncBadge(text, color = '#d1fae5') {
   const badge = document.getElementById('sync-status-badge');
   if (badge) {
     badge.textContent = text;
@@ -140,9 +141,9 @@ function triggerAutoSync() {
   if (!currentOpenId) return;
   isDirty = true;
   localStorage.setItem(`mytrixo_draft_${currentOpenId}`, JSON.stringify(collectWorkspacePayload()));
-  setSyncBadge('Saving...', '#d97706');
+  setSyncBadge('Saving...', '#fde047');
   clearTimeout(autoSaveTimer);
-  autoSaveTimer = setTimeout(() => flushCloudSync(), 1500);
+  autoSaveTimer = setTimeout(() => flushCloudSync(), 1400);
 }
 
 async function flushCloudSync() {
@@ -152,7 +153,7 @@ async function flushCloudSync() {
 
   const { error } = await supabase.from('hq_ventures').update(payload).eq('id', currentOpenId);
   if (error) {
-    setSyncBadge('Offline (Saved locally)', '#dc2626');
+    setSyncBadge('Saved Locally', '#fecaca');
     return;
   }
 
@@ -160,7 +161,9 @@ async function flushCloudSync() {
   localStorage.removeItem(`mytrixo_draft_${currentOpenId}`);
   const idx = AppState.ventures.findIndex((v) => v.id === currentOpenId);
   if (idx !== -1) AppState.ventures[idx] = { ...AppState.ventures[idx], ...payload };
-  setSyncBadge('✓ Synced', '#0f766e');
+  const crumb = document.getElementById('nd-header-crumb');
+  if (crumb) crumb.textContent = payload.title;
+  setSyncBadge('✓ Synced', '#d1fae5');
 }
 
 export function openNotionWorkspace(idOrSlug, pushUrl = true) {
@@ -188,6 +191,9 @@ export function openNotionWorkspace(idOrSlug, pushUrl = true) {
     } catch (_) {}
   }
 
+  const crumb = document.getElementById('nd-header-crumb');
+  if (crumb) crumb.textContent = activeData.title || 'Channel Workspace';
+
   document.getElementById('nd-title').value = activeData.title || '';
   document.getElementById('nd-desc').value = activeData.description || '';
   document.getElementById('nd-focus').value = activeData.focus_level || 'Medium';
@@ -207,7 +213,7 @@ export function openNotionWorkspace(idOrSlug, pushUrl = true) {
   document.body.classList.add('dedicated-page-mode');
   document.querySelectorAll('.view').forEach((sec) => sec.classList.remove('active'));
   document.getElementById('notion-full-page').classList.remove('hidden');
-  setSyncBadge('✓ Synced', '#0f766e');
+  setSyncBadge('✓ Synced', '#d1fae5');
   window.scrollTo(0, 0);
 
   if (localRaw) flushCloudSync();
@@ -228,7 +234,7 @@ export async function closeNotionWorkspace(pushUrl = true) {
   renderHQ();
 }
 
-// Bind Auto-Save Listeners
+// Auto-Save Listeners
 [
   'nd-title', 'nd-desc', 'nd-status', 'nd-phase', 'nd-focus',
   'nd-prio', 'nd-freq', 'nd-target', 'nd-done', 'nd-income',
@@ -244,9 +250,9 @@ document.getElementById('nd-editor')?.addEventListener('input', triggerAutoSync)
 
 export function openNewVentureModal() {
   const modal = document.getElementById('action-modal');
-  document.getElementById('modal-title').textContent = 'New Page / Channel';
+  document.getElementById('modal-title').textContent = 'New Channel / Venture';
   document.getElementById('modal-body').innerHTML = `
-    <input type="text" id="nv-title" placeholder="Title (e.g. Jaunpur ki Life)" />
+    <input type="text" id="nv-title" placeholder="Channel Name (e.g. Jaunpur ki Life)" />
     <textarea id="nv-desc" rows="2" placeholder="Core objective..."></textarea>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <select id="nv-focus"><option value="High">High Focus</option><option value="Medium" selected>Medium Focus</option><option value="Low">Low Focus</option></select>
@@ -256,8 +262,8 @@ export function openNewVentureModal() {
       <select id="nv-freq"><option value="Daily" selected>Daily Target</option><option value="Weekly">Weekly Target</option></select>
       <input type="number" id="nv-target" placeholder="Target Count" value="5" />
     </div>
-    <input type="text" id="nv-income" placeholder="Income Timeline (e.g. 30 Days)" />
-    <input type="text" id="nv-monetize" placeholder="Monetization Pathway" />
+    <input type="text" id="nv-income" placeholder="Milestone / Timeline (e.g. 30 Days)" />
+    <input type="text" id="nv-monetize" placeholder="Growth Pathway (e.g. Organic Reels, Leads)" />
     <button id="nv-save-btn" class="btn-primary">Create & Open</button>
   `;
   modal.classList.remove('hidden');
@@ -320,21 +326,21 @@ function openPinDeleteGuard() {
   };
 }
 
-// Listen for /hq/<slug> route events from auth.js
 window.addEventListener('mytrixo:open-slug', (e) => {
   const { slug, pushUrl } = e.detail || {};
   if (slug) openNotionWorkspace(slug, pushUrl);
 });
 
 document.addEventListener('click', async (e) => {
-  if (e.target.id === 'open-new-venture-btn') openNewVentureModal();
-  if (e.target.id === 'nd-save-btn') await flushCloudSync();
-  if (e.target.id === 'nd-close-btn') await closeNotionWorkspace(true);
-  if (e.target.id === 'nd-delete-btn') openPinDeleteGuard();
+  if (e.target.closest('#open-new-venture-btn')) openNewVentureModal();
+  if (e.target.closest('#nd-save-btn')) await flushCloudSync();
+  if (e.target.closest('#nd-close-btn')) await closeNotionWorkspace(true);
+  if (e.target.closest('#nd-delete-btn')) openPinDeleteGuard();
 
-  if (e.target.classList.contains('inc-target-btn')) {
+  const incBtn = e.target.closest('.inc-target-btn');
+  if (incBtn) {
     e.stopPropagation();
-    const id = e.target.dataset.id;
+    const id = incBtn.dataset.id;
     const item = AppState.ventures.find((v) => v.id === id);
     if (!item) return;
     await supabase.from('hq_ventures').update({ completed_count: (item.completed_count || 0) + 1 }).eq('id', id);
