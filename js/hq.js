@@ -1,27 +1,8 @@
-import { supabase, AppState, escapeHTML } from './config.js';
+import { supabase, AppState, syncWorkspace, escapeHTML } from './config.js';
 
 let currentOpenId = null;
 let autoSaveTimer = null;
 let isDirty = false;
-
-export async function loadHQData() {
-  const { data, error } = await supabase
-    .from('hq_ventures')
-    .select('*')
-    .order('priority_rank', { ascending: true });
-
-  if (error) {
-    console.error('HQ Load Error:', error.message);
-    return;
-  }
-  AppState.ventures = data || [];
-  renderHQ();
-
-  const urlPageId = new URLSearchParams(window.location.search).get('page');
-  if (urlPageId && AppState.ventures.some((v) => v.id === urlPageId)) {
-    openNotionWorkspace(urlPageId, false);
-  }
-}
 
 export function renderHQ() {
   const grid = document.getElementById('hq-cards-grid');
@@ -36,17 +17,20 @@ export function renderHQ() {
   const dailyTotal = dailyItems.reduce((s, v) => s + (v.target_count || 0), 0);
   const weeklyDone = weeklyItems.reduce((s, v) => s + (v.completed_count || 0), 0);
   const weeklyTotal = weeklyItems.reduce((s, v) => s + (v.target_count || 0), 0);
+  const totalEarning = AppState.pipeline.reduce((s, p) => s + Number(p.earning_inr || 0), 0);
 
   document.getElementById('kpi-active-count').textContent = activeItems.length;
   document.getElementById('kpi-daily-target').textContent = `${dailyDone}/${dailyTotal}`;
   document.getElementById('kpi-weekly-target').textContent = `${weeklyDone}/${weeklyTotal}`;
+  document.getElementById('kpi-earn').textContent = `₹${totalEarning.toLocaleString('en-IN')}`;
+  document.getElementById('header-earning-badge').textContent = `₹${totalEarning.toLocaleString('en-IN')}`;
 
   const visible = AppState.ventures.filter((v) =>
     filterStatus === 'ALL' ? true : v.status === filterStatus
   );
 
   if (!visible.length) {
-    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No ventures here. Click "+ New" to create one.</div>`;
+    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">No channels here. Click "+ New" to create one.</div>`;
     return;
   }
 
@@ -59,18 +43,15 @@ export function renderHQ() {
           <span class="tag">#${v.priority_rank} • ${escapeHTML(v.phase)}</span>
           <span class="tag" style="color:${statusColor};border-color:${statusColor}44;">${escapeHTML(v.status)}</span>
         </div>
-
         <div style="font-weight:600;font-size:1rem;margin-top:2px;">${escapeHTML(v.title)}</div>
         <div class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
-          ${escapeHTML(v.description || 'Open dedicated page...')}
+          ${escapeHTML(v.description || 'Open dedicated workspace...')}
         </div>
-
         <div class="row" style="margin-top:4px;font-size:0.78rem;">
           <span class="muted">Focus: <strong style="color:var(--text)">${escapeHTML(v.focus_level)}</strong></span>
           <span style="font-weight:600;">${v.completed_count}/${v.target_count} (${v.target_freq})</span>
         </div>
         <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
-
         <div class="row" style="margin-top:6px;">
           <span class="muted" style="font-size:0.75rem;">${v.income_timeline ? `⏱ ${escapeHTML(v.income_timeline)}` : 'Open →'}</span>
           <button class="btn-secondary inc-target-btn" data-id="${v.id}" style="padding:4px 10px;font-size:0.78rem;">+1 Done</button>
@@ -78,9 +59,43 @@ export function renderHQ() {
       </div>
     `;
   }).join('');
+
+  if (currentOpenId) renderLinkedViews(currentOpenId);
 }
 
-// Gather current form & editor payload
+// Render Relational Linked Views inside Dedicated Channel Page
+function renderLinkedViews(ventureId) {
+  const modelsBox = document.getElementById('nd-linked-models');
+  const pipeBox = document.getElementById('nd-linked-pipeline');
+  if (!modelsBox || !pipeBox) return;
+
+  const linkedModels = AppState.models.filter((m) => m.venture_id === ventureId);
+  modelsBox.innerHTML = linkedModels.length
+    ? linkedModels.map((m) => `
+      <div class="card row">
+        <div>
+          <div style="font-weight:600;font-size:0.88rem;">${escapeHTML(m.model_name)}</div>
+          <div class="muted">${escapeHTML(m.format)}</div>
+        </div>
+        <button class="btn-secondary copy-prompt-btn" data-id="${m.id}">Copy Prompt</button>
+      </div>
+    `).join('')
+    : `<div class="empty-box">No models linked yet.</div>`;
+
+  const linkedPipe = AppState.pipeline.filter((p) => p.venture_id === ventureId).slice(0, 8);
+  pipeBox.innerHTML = linkedPipe.length
+    ? linkedPipe.map((p) => `
+      <div class="card row">
+        <div>
+          <div style="font-weight:500;font-size:0.88rem;">${escapeHTML(p.topic)}</div>
+          <div class="muted">${escapeHTML(p.format)} • ${escapeHTML(p.stage)}</div>
+        </div>
+        <span class="tag">${p.earning_inr > 0 ? `₹${p.earning_inr}` : p.stage}</span>
+      </div>
+    `).join('')
+    : `<div class="empty-box">No content linked yet.</div>`;
+}
+
 function collectWorkspacePayload() {
   return {
     title: document.getElementById('nd-title').value.trim() || 'Untitled',
@@ -109,17 +124,11 @@ function setSyncBadge(text, color = 'var(--muted)') {
   }
 }
 
-// Instant Local Backup + 1.5s Debounced Cloud Sync
 function triggerAutoSync() {
   if (!currentOpenId) return;
   isDirty = true;
-  const payload = collectWorkspacePayload();
-
-  // 1. Instant Local Save (0ms)
-  localStorage.setItem(`mytrixo_draft_${currentOpenId}`, JSON.stringify(payload));
+  localStorage.setItem(`mytrixo_draft_${currentOpenId}`, JSON.stringify(collectWorkspacePayload()));
   setSyncBadge('Saving...', 'var(--amber)');
-
-  // 2. Debounced Cloud Save to Supabase (1.5s after typing stops)
   clearTimeout(autoSaveTimer);
   autoSaveTimer = setTimeout(() => flushCloudSync(), 1500);
 }
@@ -129,14 +138,9 @@ async function flushCloudSync() {
   clearTimeout(autoSaveTimer);
   const payload = collectWorkspacePayload();
 
-  const { error } = await supabase
-    .from('hq_ventures')
-    .update(payload)
-    .eq('id', currentOpenId);
-
+  const { error } = await supabase.from('hq_ventures').update(payload).eq('id', currentOpenId);
   if (error) {
-    setSyncBadge('Sync failed (Saved locally)', 'var(--red)');
-    console.error('Supabase sync error:', error.message);
+    setSyncBadge('Offline (Saved locally)', 'var(--red)');
     return;
   }
 
@@ -147,7 +151,6 @@ async function flushCloudSync() {
   setSyncBadge('✓ Synced', 'var(--green)');
 }
 
-// Open Dedicated Full-Screen Notion Page (Hides Sidebar for Focus)
 export function openNotionWorkspace(id, pushUrl = true) {
   const v = AppState.ventures.find((item) => item.id === id);
   if (!v) return;
@@ -155,11 +158,9 @@ export function openNotionWorkspace(id, pushUrl = true) {
   isDirty = false;
 
   if (pushUrl) {
-    const newUrl = `${window.location.pathname}?page=${encodeURIComponent(id)}`;
-    window.history.pushState({ pageId: id }, '', newUrl);
+    window.history.pushState({ pageId: id }, '', `${window.location.pathname}?page=${encodeURIComponent(id)}`);
   }
 
-  // Recover newer local draft if offline/un-synced changes existed
   let activeData = v;
   const localRaw = localStorage.getItem(`mytrixo_draft_${id}`);
   if (localRaw) {
@@ -186,7 +187,7 @@ export function openNotionWorkspace(id, pushUrl = true) {
   document.getElementById('nd-scale').value = activeData.scalability_score || '';
   document.getElementById('nd-editor').innerHTML = activeData.rich_doc_html || '';
 
-  // Hide Sidebar & Topbar for Full Dedicated Notion Canvas
+  renderLinkedViews(id);
   document.body.classList.add('dedicated-page-mode');
   document.getElementById('view-hq').classList.remove('active');
   document.getElementById('notion-full-page').classList.remove('hidden');
@@ -197,47 +198,35 @@ export function openNotionWorkspace(id, pushUrl = true) {
 }
 
 export async function closeNotionWorkspace(pushUrl = true) {
-  if (isDirty) {
-    await flushCloudSync();
-  }
+  if (isDirty) await flushCloudSync();
   currentOpenId = null;
-  if (pushUrl) {
-    window.history.pushState({}, '', window.location.pathname);
-  }
+  if (pushUrl) window.history.pushState({}, '', window.location.pathname);
   document.body.classList.remove('dedicated-page-mode');
   document.getElementById('notion-full-page').classList.add('hidden');
   document.getElementById('view-hq').classList.add('active');
   renderHQ();
 }
 
-// Attach Auto-Save Listeners to All Fields inside Dedicated Page
-function bindAutoSaveListeners() {
-  const fieldIds = [
-    'nd-title', 'nd-desc', 'nd-status', 'nd-phase', 'nd-focus',
-    'nd-prio', 'nd-freq', 'nd-target', 'nd-done', 'nd-income',
-    'nd-monetize', 'nd-strategy', 'nd-scale'
-  ];
-  fieldIds.forEach((fid) => {
-    const el = document.getElementById(fid);
-    if (el) {
-      el.addEventListener('input', triggerAutoSync);
-      el.addEventListener('change', triggerAutoSync);
-    }
-  });
-  const editor = document.getElementById('nd-editor');
-  if (editor) {
-    editor.addEventListener('input', triggerAutoSync);
+// Bind Auto-Save Listeners
+[
+  'nd-title', 'nd-desc', 'nd-status', 'nd-phase', 'nd-focus',
+  'nd-prio', 'nd-freq', 'nd-target', 'nd-done', 'nd-income',
+  'nd-monetize', 'nd-strategy', 'nd-scale'
+].forEach((fid) => {
+  const el = document.getElementById(fid);
+  if (el) {
+    el.addEventListener('input', triggerAutoSync);
+    el.addEventListener('change', triggerAutoSync);
   }
-}
-bindAutoSaveListeners();
+});
+document.getElementById('nd-editor')?.addEventListener('input', triggerAutoSync);
 
-// New Venture Modal
 export function openNewVentureModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'New Page / Channel';
   document.getElementById('modal-body').innerHTML = `
     <input type="text" id="nv-title" placeholder="Title (e.g. Jaunpur ki Life)" />
-    <textarea id="nv-desc" rows="2" placeholder="Short description..."></textarea>
+    <textarea id="nv-desc" rows="2" placeholder="Core objective..."></textarea>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <select id="nv-focus"><option value="High">High Focus</option><option value="Medium" selected>Medium Focus</option><option value="Low">Low Focus</option></select>
       <select id="nv-status"><option value="Active" selected>Active</option><option value="Hold">Hold</option><option value="Inactive">Inactive</option></select>
@@ -269,12 +258,11 @@ export function openNewVentureModal() {
     }]).select().single();
 
     modal.classList.add('hidden');
-    await loadHQData();
+    await syncWorkspace();
     if (data?.id) openNotionWorkspace(data.id, true);
   };
 }
 
-// PIN-Protected Delete Modal
 function openPinDeleteGuard() {
   if (!currentOpenId) return;
   const modal = document.getElementById('action-modal');
@@ -298,7 +286,7 @@ function openPinDeleteGuard() {
     modal.classList.add('hidden');
     isDirty = false;
     await closeNotionWorkspace(true);
-    await loadHQData();
+    await syncWorkspace();
   };
 }
 
@@ -320,7 +308,7 @@ document.addEventListener('click', async (e) => {
     const item = AppState.ventures.find((v) => v.id === id);
     if (!item) return;
     await supabase.from('hq_ventures').update({ completed_count: (item.completed_count || 0) + 1 }).eq('id', id);
-    await loadHQData();
+    await syncWorkspace();
     return;
   }
 
@@ -329,3 +317,10 @@ document.addEventListener('click', async (e) => {
 });
 
 document.getElementById('hq-status-filter')?.addEventListener('change', renderHQ);
+window.addEventListener('mytrixo:synced', () => {
+  renderHQ();
+  const urlPageId = new URLSearchParams(window.location.search).get('page');
+  if (urlPageId && !currentOpenId && AppState.ventures.some((v) => v.id === urlPageId)) {
+    openNotionWorkspace(urlPageId, false);
+  }
+});
