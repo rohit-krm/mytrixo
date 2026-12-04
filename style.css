@@ -431,3 +431,49 @@ button {
   .container { padding: 16px 14px 48px; }
   #topbar-sub { display: none; }
 }
+
+/* Premium Branded Header inside Notion Channel Page */
+.notion-page-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: linear-gradient(135deg, #075e54 0%, #0f766e 100%);
+  box-shadow: 0 2px 10px rgba(7, 94, 84, 0.18);
+}
+body.dedicated-page-mode #mainContainer {
+  max-width: 100%;
+  padding: 0;
+}
+
+/* Full Saarthi-Style AI Chat Container */
+.saarthi-chat-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 104px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+.saarthi-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background-color: #e8e2d7;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+.saarthi-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background-color: #e8e2d7;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+  background-size: 18px 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
