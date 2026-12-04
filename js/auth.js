@@ -16,17 +16,61 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-// Sidebar / Bottom Navigation Switching
-document.querySelectorAll('.nav-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-    document.getElementById('notion-full-page')?.classList.add('hidden');
-    document.body.classList.remove('dedicated-page-mode');
-    btn.classList.add('active');
-    document.getElementById(btn.dataset.target)?.classList.add('active');
-    document.getElementById('topbar-title').textContent = btn.dataset.title;
+const ROUTES = {
+  '/hq': { view: 'view-hq', title: 'HQ Decision Board', sub: 'Channels, 80/20 Strategy & Targets' },
+  '/inspiration': { view: 'view-inspiration', title: 'Inspiration Vault', sub: 'Fast 3-Second Idea Capture' },
+  '/execution': { view: 'view-execution', title: 'Execution Board', sub: 'Active Reels, Cross-Post & Revenue' },
+  '/models': { view: 'view-models', title: 'Creation Models', sub: '1-Tap Prompts, Story Formats & SOPs' },
+  '/ai': { view: 'view-ai', title: 'AI Co-Pilot & Alerts', sub: 'Live Audit, Hooks & Reminders' }
+};
+
+export function navigateToRoute(path = window.location.pathname, pushUrl = true) {
+  // Check if URL is a direct channel page like /hq/jaunpur-ki-life
+  const hqSlugMatch = path.match(/^\/hq\/([a-zA-Z0-9_-]{1,15})\/?$/);
+  if (hqSlugMatch) {
+    window.dispatchEvent(new CustomEvent('mytrixo:open-slug', { detail: { slug: hqSlugMatch[1], pushUrl } }));
+    return;
+  }
+
+  const cleanPath = ROUTES[path] ? path : '/hq';
+  const route = ROUTES[cleanPath];
+
+  if (pushUrl && window.location.pathname !== cleanPath) {
+    window.history.pushState({ path: cleanPath }, '', cleanPath);
+  }
+
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.route === cleanPath);
   });
+  document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+  document.getElementById('notion-full-page')?.classList.add('hidden');
+  document.body.classList.remove('dedicated-page-mode');
+
+  document.getElementById(route.view)?.classList.add('active');
+  document.getElementById('topbar-title').textContent = route.title;
+  const subEl = document.getElementById('topbar-sub');
+  if (subEl) subEl.textContent = route.sub;
+
+  document.getElementById('sidebar')?.classList.remove('mobile-open');
+  document.getElementById('mobileDrawerOverlay')?.classList.add('hidden');
+}
+
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+  btn.addEventListener('click', () => navigateToRoute(btn.dataset.route, true));
+});
+
+// Saarthi-Style Mobile Slide-Over Drawer
+document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+  document.getElementById('sidebar')?.classList.toggle('mobile-open');
+  document.getElementById('mobileDrawerOverlay')?.classList.toggle('hidden');
+});
+document.getElementById('mobileDrawerOverlay')?.addEventListener('click', () => {
+  document.getElementById('sidebar')?.classList.remove('mobile-open');
+  document.getElementById('mobileDrawerOverlay')?.classList.add('hidden');
+});
+
+window.addEventListener('popstate', () => {
+  navigateToRoute(window.location.pathname, false);
 });
 
 document.getElementById('close-modal-btn')?.addEventListener('click', () => {
@@ -37,7 +81,7 @@ document.getElementById('google-login-btn')?.addEventListener('click', async () 
   authError.classList.add('hidden');
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.origin }
+    options: { redirectTo: window.location.origin + '/hq' }
   });
   if (error) {
     authError.textContent = error.message;
@@ -82,6 +126,7 @@ async function unlock() {
   pinScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
   await syncWorkspace();
+  navigateToRoute(window.location.pathname, true);
 }
 
 document.getElementById('lock-app-btn')?.addEventListener('click', () => {
@@ -93,7 +138,7 @@ document.getElementById('lock-app-btn')?.addEventListener('click', () => {
 document.getElementById('logout-reset-btn')?.addEventListener('click', async () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   await supabase.auth.signOut();
-  window.location.reload();
+  window.location.href = '/hq';
 });
 
 function showPin() {
@@ -106,7 +151,7 @@ function openPinSettingsModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'Security PIN';
   document.getElementById('modal-body').innerHTML = `
-    <label class="muted">Active Cloud PIN: <strong>${cloudPin || 'Not Set'}</strong></label>
+    <label class="field-label">Active Cloud PIN: <strong>${cloudPin || 'Not Set'}</strong></label>
     <input type="text" id="set-new-pin" maxlength="4" inputmode="numeric" placeholder="New 4-digit PIN" value="${cloudPin || ''}" />
     <button id="save-settings-btn" class="btn-primary">Update PIN</button>
   `;
