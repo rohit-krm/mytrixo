@@ -19,13 +19,12 @@ if ('serviceWorker' in navigator) {
 const ROUTES = {
   '/hq': { view: 'view-hq', title: 'HQ Decision Board', sub: 'Channels, 80/20 Strategy & Targets' },
   '/inspiration': { view: 'view-inspiration', title: 'Inspiration Vault', sub: 'Fast 3-Second Idea Capture' },
-  '/execution': { view: 'view-execution', title: 'Execution Board', sub: 'Active Reels, Cross-Post & Revenue' },
+  '/execution': { view: 'view-execution', title: 'Execution Board', sub: 'Active Reels, Cross-Post & Production' },
   '/models': { view: 'view-models', title: 'Creation Models', sub: '1-Tap Prompts, Story Formats & SOPs' },
-  '/ai': { view: 'view-ai', title: 'AI Co-Pilot & Alerts', sub: 'Live Audit, Hooks & Reminders' }
+  '/ai': { view: 'view-ai', title: 'AI Co-Pilot', sub: 'Saarthi Assistant Chat & Audits' }
 };
 
 export function navigateToRoute(path = window.location.pathname, pushUrl = true) {
-  // Check if URL is a direct channel page like /hq/jaunpur-ki-life
   const hqSlugMatch = path.match(/^\/hq\/([a-zA-Z0-9_-]{1,15})\/?$/);
   if (hqSlugMatch) {
     window.dispatchEvent(new CustomEvent('mytrixo:open-slug', { detail: { slug: hqSlugMatch[1], pushUrl } }));
@@ -59,7 +58,7 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => navigateToRoute(btn.dataset.route, true));
 });
 
-// Saarthi-Style Mobile Slide-Over Drawer
+// Mobile Slide-Over Sidebar Drawer
 document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
   document.getElementById('sidebar')?.classList.toggle('mobile-open');
   document.getElementById('mobileDrawerOverlay')?.classList.toggle('hidden');
@@ -69,6 +68,36 @@ document.getElementById('mobileDrawerOverlay')?.addEventListener('click', () => 
   document.getElementById('mobileDrawerOverlay')?.classList.add('hidden');
 });
 
+// Header Bell (Reminders) & Three-Dot (⋮) Menu Toggles
+const bellBtn = document.getElementById('bellBtn');
+const remPop = document.getElementById('remindersPopover');
+const threeDotBtn = document.getElementById('threeDotBtn');
+const threeDotMenu = document.getElementById('threeDotMenu');
+
+bellBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  threeDotMenu?.classList.add('hidden');
+  remPop?.classList.toggle('hidden');
+});
+document.getElementById('closeBellBtn')?.addEventListener('click', () => remPop?.classList.add('hidden'));
+
+threeDotBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  remPop?.classList.add('hidden');
+  threeDotMenu?.classList.toggle('hidden');
+});
+
+document.addEventListener('click', (e) => {
+  if (remPop && !remPop.contains(e.target) && !bellBtn?.contains(e.target)) remPop.classList.add('hidden');
+  if (threeDotMenu && !threeDotMenu.contains(e.target) && !threeDotBtn?.contains(e.target)) threeDotMenu.classList.add('hidden');
+});
+
+document.getElementById('menuSyncBtn')?.addEventListener('click', async () => {
+  threeDotMenu?.classList.add('hidden');
+  await syncWorkspace();
+});
+document.getElementById('sidebarRefreshBtn')?.addEventListener('click', () => syncWorkspace());
+
 window.addEventListener('popstate', () => {
   navigateToRoute(window.location.pathname, false);
 });
@@ -77,6 +106,7 @@ document.getElementById('close-modal-btn')?.addEventListener('click', () => {
   document.getElementById('action-modal').classList.add('hidden');
 });
 
+// Google OAuth Sign-In
 document.getElementById('google-login-btn')?.addEventListener('click', async () => {
   authError.classList.add('hidden');
   const { error } = await supabase.auth.signInWithOAuth({
@@ -89,6 +119,7 @@ document.getElementById('google-login-btn')?.addEventListener('click', async () 
   }
 });
 
+// PIN Submit
 document.getElementById('pin-submit-btn')?.addEventListener('click', handlePin);
 pinInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePin(); });
 
@@ -129,12 +160,15 @@ async function unlock() {
   navigateToRoute(window.location.pathname, true);
 }
 
+// Lock Workspace (from Three-Dot Menu)
 document.getElementById('lock-app-btn')?.addEventListener('click', () => {
+  threeDotMenu?.classList.add('hidden');
   sessionStorage.removeItem(UNLOCKED_KEY);
   appShell.classList.add('hidden');
   showPin();
 });
 
+// Switch Account
 document.getElementById('logout-reset-btn')?.addEventListener('click', async () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   await supabase.auth.signOut();
@@ -147,7 +181,9 @@ function showPin() {
   pinInput.focus();
 }
 
+// Security PIN Modal (from Three-Dot Menu)
 function openPinSettingsModal() {
+  threeDotMenu?.classList.add('hidden');
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'Security PIN';
   document.getElementById('modal-body').innerHTML = `
@@ -174,7 +210,6 @@ function openPinSettingsModal() {
 }
 
 document.getElementById('change-pin-btn')?.addEventListener('click', openPinSettingsModal);
-document.getElementById('mobile-settings-btn')?.addEventListener('click', openPinSettingsModal);
 
 async function initAuth() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -209,35 +244,6 @@ async function initAuth() {
   } else {
     showPin();
   }
-  // Header Bell (Reminders) & Three-Dot (⋮) Menu Toggles
-const bellBtn = document.getElementById('bellBtn');
-const remPop = document.getElementById('remindersPopover');
-const threeDotBtn = document.getElementById('threeDotBtn');
-const threeDotMenu = document.getElementById('threeDotMenu');
-
-bellBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  threeDotMenu?.classList.add('hidden');
-  remPop?.classList.toggle('hidden');
-});
-document.getElementById('closeBellBtn')?.addEventListener('click', () => remPop?.classList.add('hidden'));
-
-threeDotBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  remPop?.classList.add('hidden');
-  threeDotMenu?.classList.toggle('hidden');
-});
-
-document.addEventListener('click', (e) => {
-  if (remPop && !remPop.contains(e.target) && !bellBtn?.contains(e.target)) remPop.classList.add('hidden');
-  if (threeDotMenu && !threeDotMenu.contains(e.target) && !threeDotBtn?.contains(e.target)) threeDotMenu.classList.add('hidden');
-});
-
-document.getElementById('menuSyncBtn')?.addEventListener('click', async () => {
-  threeDotMenu?.classList.add('hidden');
-  await syncWorkspace();
-});
-document.getElementById('sidebarRefreshBtn')?.addEventListener('click', () => syncWorkspace());
 }
 
 initAuth();
