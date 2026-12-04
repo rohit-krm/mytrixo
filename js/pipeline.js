@@ -12,7 +12,7 @@ function populateVentureFilter() {
 export function renderPipeline() {
   populateVentureFilter();
 
-  // 1. Render Pillar 2: Inspiration Inbox (stage === 'Inbox')
+  // 1. Pillar 2: Inspiration Inbox
   const inspList = document.getElementById('inspiration-list');
   const vFilter = document.getElementById('insp-venture-filter')?.value || 'ALL';
   const inboxItems = AppState.pipeline.filter((p) =>
@@ -25,13 +25,13 @@ export function renderPipeline() {
       return `
         <div class="card row">
           <div>
-            <div style="font-weight:600;font-size:0.92rem;">${escapeHTML(item.topic)}</div>
-            <div class="muted" style="margin-top:4px;">
+            <div style="font-weight:600;font-size:0.92rem;color:#0f172a;">${escapeHTML(item.topic)}</div>
+            <div class="muted" style="margin-top:3px;">
               ${escapeHTML(venture ? venture.title : 'Unassigned')} • ${escapeHTML(item.format)} • ${item.energy_level} Energy
-              ${item.source_link ? `• <a href="${escapeHTML(item.source_link)}" target="_blank" style="color:var(--accent);">Ref ↗</a>` : ''}
+              ${item.source_link ? `• <a href="${escapeHTML(item.source_link)}" target="_blank" style="color:#0f766e;font-weight:600;">Ref ↗</a>` : ''}
             </div>
           </div>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;shrink-0;">
             <button class="btn-primary approve-idea-btn" data-id="${item.id}">Approve</button>
             <button class="btn-danger skip-idea-btn" data-id="${item.id}">Skip</button>
           </div>
@@ -40,7 +40,7 @@ export function renderPipeline() {
     }).join('')
     : `<div class="empty-box">Inspiration inbox clean! Click "+ Capture" to save a quick idea or link.</div>`;
 
-  // 2. Render Pillar 3: Execution Board (Approved, In_Progress, Live)
+  // 2. Pillar 3: Execution Board
   const execList = document.getElementById('execution-list');
   const stageFilter = document.getElementById('exec-stage-filter')?.value || 'ACTIVE';
   const execItems = AppState.pipeline.filter((p) => {
@@ -61,29 +61,30 @@ export function renderPipeline() {
         <div class="card stack" style="gap:10px;">
           <div class="row">
             <span class="tag">${escapeHTML(venture ? venture.title : 'Channel')} • ${escapeHTML(item.format)}</span>
-            <span class="tag" style="color:${isLive ? 'var(--green)' : 'var(--amber)'}">${escapeHTML(item.stage)}</span>
+            <span class="tag" style="color:${isLive ? '#0f766e' : '#d97706'}">${escapeHTML(item.stage)}</span>
           </div>
 
           <div>
-            <div style="font-weight:600;font-size:0.96rem;">${escapeHTML(item.topic)}</div>
+            <div style="font-weight:700;font-size:0.95rem;color:#0f172a;">${escapeHTML(item.topic)}</div>
             ${item.hook ? `<div class="muted" style="margin-top:3px;"><strong>Hook:</strong> ${escapeHTML(item.hook)}</div>` : ''}
             ${item.reason_to_watch ? `<div class="muted"><strong>Why Watch:</strong> ${escapeHTML(item.reason_to_watch)}</div>` : ''}
+            ${item.feedback_note ? `<div style="margin-top:5px;font-size:0.78rem;color:#0f766e;background:#f0fdfa;padding:5px 9px;border-radius:8px;border:1px solid #ccfbf1;"><strong>Lesson:</strong> ${escapeHTML(item.feedback_note)}</div>` : ''}
           </div>
 
-          <div class="row" style="font-size:0.82rem;flex-wrap:wrap;">
-            <div style="display:flex;gap:12px;">
-              <label><input type="checkbox" class="cp-box" data-id="${item.id}" data-plat="FB" ${cp.FB ? 'checked' : ''} style="width:auto"> FB</label>
-              <label><input type="checkbox" class="cp-box" data-id="${item.id}" data-plat="IG" ${cp.IG ? 'checked' : ''} style="width:auto"> IG</label>
-              <label><input type="checkbox" class="cp-box" data-id="${item.id}" data-plat="YT" ${cp.YT ? 'checked' : ''} style="width:auto"> YT</label>
+          <div class="row" style="font-size:0.8rem;flex-wrap:wrap;">
+            <div style="display:flex;gap:14px;color:#334155;font-weight:600;">
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cp-box" data-id="${item.id}" data-plat="FB" ${cp.FB ? 'checked' : ''} style="width:auto"> FB</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cp-box" data-id="${item.id}" data-plat="IG" ${cp.IG ? 'checked' : ''} style="width:auto"> IG</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="cp-box" data-id="${item.id}" data-plat="YT" ${cp.YT ? 'checked' : ''} style="width:auto"> YT</label>
             </div>
-            <span class="muted">${item.views_count || 0} views • ₹${Number(item.earning_inr || 0)}</span>
+            <span class="muted">${item.views_count || 0} views</span>
           </div>
 
           <div class="row" style="flex-wrap:wrap;">
-            <div style="display:flex;gap:6px;">
-              ${model ? `<button class="btn-secondary copy-prompt-btn" data-id="${model.id}">📋 Copy Model Prompt</button>` : ''}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${model ? `<button class="btn-secondary copy-prompt-btn" data-id="${model.id}">📋 Copy Prompt</button>` : ''}
               ${!isLive ? `<button class="btn-primary go-live-btn" data-id="${item.id}" data-vid="${item.venture_id || ''}">Mark Live</button>` : ''}
-              <button class="btn-secondary log-result-btn" data-id="${item.id}">Log ₹ / Feedback</button>
+              <button class="btn-secondary log-result-btn" data-id="${item.id}">Log Feedback</button>
             </div>
             <button class="btn-danger del-pipe-btn" data-id="${item.id}">✕</button>
           </div>
@@ -93,7 +94,6 @@ export function renderPipeline() {
     : `<div class="empty-box">No active content in execution. Approve ideas from Inspiration or click "+ New Post".</div>`;
 }
 
-// Fast 3-Second Inspiration Capture Modal
 function openCaptureModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'Quick Capture';
@@ -128,7 +128,6 @@ function openCaptureModal() {
   };
 }
 
-// Direct New Execution Post Modal
 function openNewExecModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'New Content Execution';
@@ -160,25 +159,28 @@ function openNewExecModal() {
   };
 }
 
-// Log Views, Earning (₹) & Feedback Lesson
 function openLogResultModal(id) {
   const item = AppState.pipeline.find((p) => p.id === id);
   if (!item) return;
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'Performance & Feedback';
   document.getElementById('modal-body').innerHTML = `
-    <input type="number" id="res-views" placeholder="Views" value="${item.views_count || 0}" />
-    <input type="number" id="res-earn" placeholder="Earning ₹" value="${item.earning_inr || 0}" />
-    <textarea id="res-fb" rows="2" placeholder="Feedback / Why it worked or failed...">${escapeHTML(item.feedback_note || '')}</textarea>
-    <button id="res-save-btn" class="btn-primary">Save Metrics</button>
+    <div class="field-group">
+      <span class="field-label">Views Count</span>
+      <input type="number" id="res-views" placeholder="Views" value="${item.views_count || 0}" />
+    </div>
+    <div class="field-group">
+      <span class="field-label">Feedback / Lesson (What worked or failed?)</span>
+      <textarea id="res-fb" rows="3" placeholder="Write key takeaway...">${escapeHTML(item.feedback_note || '')}</textarea>
+    </div>
+    <button id="res-save-btn" class="btn-primary">Save Feedback</button>
   `;
   modal.classList.remove('hidden');
 
   document.getElementById('res-save-btn').onclick = async () => {
-    if (!confirm('Save updated performance metrics?')) return;
+    if (!confirm('Save updated feedback?')) return;
     await supabase.from('content_pipeline').update({
       views_count: parseInt(document.getElementById('res-views').value, 10) || 0,
-      earning_inr: parseFloat(document.getElementById('res-earn').value) || 0,
       feedback_note: document.getElementById('res-fb').value.trim()
     }).eq('id', id);
     modal.classList.add('hidden');
@@ -187,21 +189,24 @@ function openLogResultModal(id) {
 }
 
 document.addEventListener('click', async (e) => {
-  if (e.target.id === 'open-capture-btn') openCaptureModal();
-  if (e.target.id === 'open-new-exec-btn') openNewExecModal();
+  if (e.target.closest('#open-capture-btn')) openCaptureModal();
+  if (e.target.closest('#open-new-exec-btn')) openNewExecModal();
 
-  if (e.target.classList.contains('approve-idea-btn')) {
-    await supabase.from('content_pipeline').update({ stage: 'Approved' }).eq('id', e.target.dataset.id);
+  const appBtn = e.target.closest('.approve-idea-btn');
+  if (appBtn) {
+    await supabase.from('content_pipeline').update({ stage: 'Approved' }).eq('id', appBtn.dataset.id);
     await syncWorkspace();
   }
-  if (e.target.classList.contains('skip-idea-btn')) {
-    await supabase.from('content_pipeline').update({ stage: 'Skipped' }).eq('id', e.target.dataset.id);
+  const skipBtn = e.target.closest('.skip-idea-btn');
+  if (skipBtn) {
+    await supabase.from('content_pipeline').update({ stage: 'Skipped' }).eq('id', skipBtn.dataset.id);
     await syncWorkspace();
   }
-  if (e.target.classList.contains('go-live-btn')) {
+  const liveBtn = e.target.closest('.go-live-btn');
+  if (liveBtn) {
     if (!confirm('Mark this content as Live & increment channel target?')) return;
-    const id = e.target.dataset.id;
-    const vid = e.target.dataset.vid;
+    const id = liveBtn.dataset.id;
+    const vid = liveBtn.dataset.vid;
     await supabase.from('content_pipeline').update({ stage: 'Live' }).eq('id', id);
     if (vid) {
       const v = AppState.ventures.find((x) => x.id === vid);
@@ -209,10 +214,13 @@ document.addEventListener('click', async (e) => {
     }
     await syncWorkspace();
   }
-  if (e.target.classList.contains('log-result-btn')) openLogResultModal(e.target.dataset.id);
-  if (e.target.classList.contains('del-pipe-btn')) {
+  const resBtn = e.target.closest('.log-result-btn');
+  if (resBtn) openLogResultModal(resBtn.dataset.id);
+
+  const delBtn = e.target.closest('.del-pipe-btn');
+  if (delBtn) {
     if (!confirm('Delete this item?')) return;
-    await supabase.from('content_pipeline').delete().eq('id', e.target.dataset.id);
+    await supabase.from('content_pipeline').delete().eq('id', delBtn.dataset.id);
     await syncWorkspace();
   }
 });
