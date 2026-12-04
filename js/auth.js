@@ -209,6 +209,35 @@ async function initAuth() {
   } else {
     showPin();
   }
+  // Header Bell (Reminders) & Three-Dot (⋮) Menu Toggles
+const bellBtn = document.getElementById('bellBtn');
+const remPop = document.getElementById('remindersPopover');
+const threeDotBtn = document.getElementById('threeDotBtn');
+const threeDotMenu = document.getElementById('threeDotMenu');
+
+bellBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  threeDotMenu?.classList.add('hidden');
+  remPop?.classList.toggle('hidden');
+});
+document.getElementById('closeBellBtn')?.addEventListener('click', () => remPop?.classList.add('hidden'));
+
+threeDotBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  remPop?.classList.add('hidden');
+  threeDotMenu?.classList.toggle('hidden');
+});
+
+document.addEventListener('click', (e) => {
+  if (remPop && !remPop.contains(e.target) && !bellBtn?.contains(e.target)) remPop.classList.add('hidden');
+  if (threeDotMenu && !threeDotMenu.contains(e.target) && !threeDotBtn?.contains(e.target)) threeDotMenu.classList.add('hidden');
+});
+
+document.getElementById('menuSyncBtn')?.addEventListener('click', async () => {
+  threeDotMenu?.classList.add('hidden');
+  await syncWorkspace();
+});
+document.getElementById('sidebarRefreshBtn')?.addEventListener('click', () => syncWorkspace());
 }
 
 initAuth();
