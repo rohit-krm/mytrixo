@@ -1,5 +1,4 @@
-import { supabase, ALLOWED_EMAILS, AppState } from './config.js';
-import { loadHQData } from './hq.js';
+import { supabase, ALLOWED_EMAILS, AppState, syncWorkspace } from './config.js';
 
 const authScreen = document.getElementById('auth-screen');
 const pinScreen = document.getElementById('pin-screen');
@@ -17,7 +16,23 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-// Google OAuth Sign-In
+// Sidebar / Bottom Navigation Switching
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    document.getElementById('notion-full-page')?.classList.add('hidden');
+    document.body.classList.remove('dedicated-page-mode');
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target)?.classList.add('active');
+    document.getElementById('topbar-title').textContent = btn.dataset.title;
+  });
+});
+
+document.getElementById('close-modal-btn')?.addEventListener('click', () => {
+  document.getElementById('action-modal').classList.add('hidden');
+});
+
 document.getElementById('google-login-btn')?.addEventListener('click', async () => {
   authError.classList.add('hidden');
   const { error } = await supabase.auth.signInWithOAuth({
@@ -30,11 +45,8 @@ document.getElementById('google-login-btn')?.addEventListener('click', async () 
   }
 });
 
-// PIN Submit
 document.getElementById('pin-submit-btn')?.addEventListener('click', handlePin);
-pinInput?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') handlePin();
-});
+pinInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') handlePin(); });
 
 async function handlePin() {
   const val = pinInput.value.trim();
@@ -45,16 +57,11 @@ async function handlePin() {
   }
 
   if (!cloudPin) {
-    const { error } = await supabase.from('user_settings').upsert({
+    await supabase.from('user_settings').upsert({
       email: AppState.user.email.toLowerCase(),
       device_pin: val,
       updated_at: new Date().toISOString()
     });
-    if (error) {
-      pinError.textContent = error.message;
-      pinError.classList.remove('hidden');
-      return;
-    }
     cloudPin = val;
     AppState.cloudPin = cloudPin;
     await unlock();
@@ -74,17 +81,15 @@ async function unlock() {
   authScreen.classList.add('hidden');
   pinScreen.classList.add('hidden');
   appShell.classList.remove('hidden');
-  await loadHQData();
+  await syncWorkspace();
 }
 
-// Lock Workspace
 document.getElementById('lock-app-btn')?.addEventListener('click', () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   appShell.classList.add('hidden');
   showPin();
 });
 
-// Switch Account / Logout
 document.getElementById('logout-reset-btn')?.addEventListener('click', async () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   await supabase.auth.signOut();
@@ -97,7 +102,6 @@ function showPin() {
   pinInput.focus();
 }
 
-// Cloud PIN View & Update Modal (Synced with Delete Guard)
 function openPinSettingsModal() {
   const modal = document.getElementById('action-modal');
   document.getElementById('modal-title').textContent = 'Security PIN';
