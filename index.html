@@ -3,150 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#09090b" />
-  <title>MyTrixo</title>
+  <meta name="theme-color" content="#0f172a" />
+  <title>MyTrixo — Content & Earning OS</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <style>
-    :root {
-      --bg: #09090b;
-      --surface: #111114;
-      --card: #16161a;
-      --elevated: #1e1e24;
-      --border: #27272f;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --text: #fafafa;
-      --muted: #71717a;
-      --radius: 12px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    * { box-sizing: border-box; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #f1f5f9; color: #0f172a; margin: 0; }
     .hidden { display: none !important; }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #27272f; border-radius: 99px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* Dedicated Full-Screen Notion Mode */
-    body.dedicated-page-mode .sidebar,
-    body.dedicated-page-mode .topbar { display: none !important; }
-    body.dedicated-page-mode .container { max-width: 880px; padding-top: 24px; }
-    #nd-editor:empty:before { content: "Write open notes, links, rulebook, or decisions here..."; color: var(--muted); pointer-events: none; }
+    body.dedicated-page-mode #sidebar,
+    body.dedicated-page-mode #mainHeader { display: none !important; }
+    body.dedicated-page-mode #mainContainer { max-width: 900px; padding-top: 24px; }
+    #nd-editor:empty:before { content: "Write open notes, links, rulebook, or decisions here..."; color: #94a3b8; pointer-events: none; }
 
-    /* Overlays */
+    /* Overlays & Dialogs */
     .overlay {
-      position: fixed; inset: 0; background: rgba(9, 9, 11, 0.92); backdrop-filter: blur(12px);
-      z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(6px);
+      z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .dialog-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px;
       padding: 26px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
     }
     .dialog-card.center { text-align: center; }
     .logo-mark {
-      width: 44px; height: 44px; margin: 0 auto; border-radius: 12px; background: var(--accent);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;
+      width: 52px; height: 52px; margin: 0 auto; border-radius: 16px;
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      color: #fde047; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem;
+      box-shadow: 0 8px 16px rgba(13, 148, 136, 0.25);
     }
     .pin-input { text-align: center; font-size: 1.6rem; letter-spacing: 12px; font-weight: 700; padding: 12px; }
 
     /* Form Controls */
     input, select, textarea {
-      width: 100%; background: var(--elevated); border: 1px solid var(--border); color: var(--text);
-      padding: 10px 12px; border-radius: 9px; font-size: 0.88rem; outline: none; transition: border-color 0.15s;
+      width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a;
+      padding: 10px 13px; border-radius: 12px; font-size: 0.88rem; outline: none; transition: all 0.15s;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input:focus, select:focus, textarea:focus { background: #ffffff; border-color: #0d9488; box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12); }
 
-    button { cursor: pointer; font-size: 0.84rem; font-weight: 500; border-radius: 9px; transition: 0.15s; }
-    .btn-primary { background: var(--accent); color: #fff; border: none; padding: 9px 15px; font-weight: 600; }
-    .btn-primary:hover { filter: brightness(1.1); }
-    .btn-secondary { background: var(--elevated); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; }
-    .btn-secondary:hover { border-color: #3f3f46; }
-    .btn-ghost { background: transparent; color: var(--muted); border: none; padding: 7px; }
-    .btn-ghost:hover { color: var(--text); }
-    .btn-danger { background: rgba(239, 68, 68, 0.12); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.25); padding: 7px 12px; }
+    button { cursor: pointer; font-size: 0.84rem; font-weight: 600; border-radius: 12px; transition: all 0.15s; }
+    .btn-primary { background: #0f766e; color: #fff; border: none; padding: 9px 16px; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25); }
+    .btn-primary:hover { background: #115e59; }
+    .btn-secondary { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 7px 13px; }
+    .btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-ghost { background: transparent; color: #64748b; border: none; padding: 7px 10px; }
+    .btn-ghost:hover { background: #f1f5f9; color: #0f172a; }
+    .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 7px 12px; }
+    .btn-danger:hover { background: #fee2e2; }
 
     /* Layout Shell */
     .shell { display: flex; min-height: 100vh; }
-    .sidebar {
-      width: 215px; background: var(--surface); border-right: 1px solid var(--border);
-      padding: 20px 12px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0;
+
+    /* Saarthi-Style Crisp White Sidebar */
+    #sidebar {
+      width: 272px; background: #ffffff; border-right: 1px solid #e2e8f0;
+      display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0;
     }
-    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px; font-weight: 700; font-size: 1.05rem; }
-    .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-    .nav-list { display: flex; flex-direction: column; gap: 4px; }
     .nav-btn {
-      width: 100%; background: transparent; border: none; color: var(--muted);
-      display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 9px; text-align: left;
+      width: 100%; background: transparent; border: 1px solid transparent; color: #475569;
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-align: left;
     }
-    .nav-btn svg { width: 17px; height: 17px; stroke-width: 1.9; flex-shrink: 0; }
-    .nav-btn:hover { background: var(--elevated); color: var(--text); }
-    .nav-btn.active { background: var(--accent-soft); color: #60a5fa; font-weight: 600; }
+    .nav-btn:hover { background: #f8fafc; }
+    .nav-btn.active { background: #f0fdfa; border-color: #99f6e4; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .nav-icon-badge {
+      width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      color: #ffffff; shrink: 0; transition: transform 0.15s;
+    }
+    .nav-btn.active .nav-icon-badge { transform: scale(1.04); }
 
-    .workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .topbar {
-      height: 54px; border-bottom: 1px solid var(--border); padding: 0 24px;
-      display: flex; align-items: center; justify-content: space-between;
-      background: rgba(9, 9, 11, 0.85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 30;
-    }
-    .topbar-title { font-size: 0.94rem; font-weight: 600; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; }
-    .earn-badge {
-      background: rgba(16, 185, 129, 0.12); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.25);
-      padding: 4px 11px; border-radius: 99px; font-size: 0.8rem; font-weight: 600;
+    /* Main Workspace & Sticky Header */
+    .workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #f1f5f9; }
+    #mainHeader {
+      background: linear-gradient(135deg, #075e54 0%, #0f766e 100%);
+      color: #ffffff; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 10px rgba(7, 94, 84, 0.18);
     }
 
-    .container { max-width: 940px; width: 100%; margin: 0 auto; padding: 24px 24px 96px; }
+    .container { max-width: 980px; width: 100%; margin: 0 auto; padding: 22px 24px 96px; }
     .view { display: none; }
-    .view.active { display: block; animation: fade 0.15s ease; }
-    @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .view.active { display: block; animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* KPIs & Grids */
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-    .kpi span { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .kpi strong { font-size: 1.28rem; font-weight: 700; }
+    /* Elevated Cards & KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    .kpi {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 4px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .kpi span { font-size: 0.72rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi strong { font-size: 1.4rem; font-weight: 800; color: #0f172a; }
 
     .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
-    .sec-head h2 { font-size: 0.98rem; font-weight: 600; }
+    .sec-head h2 { font-size: 1.02rem; font-weight: 700; color: #0f172a; }
 
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; margin-bottom: 24px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
-    .page-card { display: flex; flex-direction: column; gap: 8px; transition: border-color 0.15s; }
-    .page-card:hover { border-color: #3f3f46; }
-    .bar-bg { height: 5px; background: var(--elevated); border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--green); transition: width 0.25s; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .page-card { display: flex; flex-direction: column; gap: 10px; transition: all 0.18s; }
+    .page-card:hover { transform: translateY(-2px); border-color: #0d9488; box-shadow: 0 10px 20px -8px rgba(15, 118, 110, 0.15); }
+    .bar-bg { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0d9488, #10b981); transition: width 0.3s; }
 
-    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .tag { background: var(--elevated); color: #a1a1aa; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; border: 1px solid var(--border); }
-    .muted { color: var(--muted); font-size: 0.82rem; }
-    .empty-box { border: 1px dashed var(--border); border-radius: var(--radius); padding: 26px; text-align: center; color: var(--muted); font-size: 0.84rem; }
+    .tag { background: #f1f5f9; color: #475569; padding: 3px 9px; border-radius: 8px; font-size: 0.72rem; font-weight: 600; border: 1px solid #e2e8f0; }
+    .muted { color: #64748b; font-size: 0.82rem; }
+    .empty-box {
+      background: #ffffff; border: 1.5px dashed #cbd5e1; border-radius: 18px;
+      padding: 32px; text-align: center; color: #64748b; font-size: 0.86rem;
+    }
 
-    /* Chat */
-    .chat-box { height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
-    .msg-ai { background: var(--elevated); padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; max-width: 84%; align-self: flex-start; line-height: 1.45; white-space: pre-wrap; }
-    .msg-user { background: var(--accent); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; max-width: 84%; align-self: flex-end; }
-    .inline-row { display: flex; gap: 8px; margin-top: 10px; }
+    /* WhatsApp-Inspired AI Chat Canvas */
+    .chat-box {
+      height: 310px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px;
+      background-color: #e8e2d7;
+      background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+      background-size: 18px 18px;
+      border-radius: 16px; border: 1px solid #cbd5e1;
+    }
+    .msg-ai {
+      background: #ffffff; color: #1e293b; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
+      font-size: 0.88rem; max-width: 84%; align-self: flex-start; line-height: 1.5;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); white-space: pre-wrap;
+    }
+    .msg-user {
+      background: #dcf8c6; color: #0f172a; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+      font-size: 0.88rem; max-width: 84%; align-self: flex-end;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .inline-row { display: flex; gap: 8px; margin-top: 12px; }
 
+    /* Mobile Bottom Navigation */
     @media (max-width: 768px) {
-      .sidebar {
-        position: fixed; bottom: 0; left: 0; right: 0; width: 100%; height: 60px; z-index: 40;
-        flex-direction: row; padding: 4px; border-right: none; border-top: 1px solid var(--border);
-        background: rgba(17, 17, 20, 0.96); backdrop-filter: blur(12px);
+      #sidebar {
+        position: fixed; bottom: 0; left: 0; right: 0; width: 100%; height: 64px; z-index: 40;
+        flex-direction: row; padding: 4px 6px; border-right: none; border-top: 1px solid #e2e8f0;
+        background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
       }
-      .brand, .sidebar-footer { display: none; }
-      .nav-list { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; gap: 2px; }
-      .nav-btn { flex-direction: column; justify-content: center; gap: 3px; padding: 4px 0; font-size: 0.68rem; }
+      .sidebar-header, .sidebar-footer, .nav-sub { display: none !important; }
+      .nav-list { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; gap: 2px; padding: 0 !important; }
+      .nav-btn { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; border-radius: 10px; }
+      .nav-icon-badge { width: 26px; height: 26px; border-radius: 8px; }
+      .nav-title { font-size: 0.68rem !important; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .container { padding: 16px 16px 84px; }
-      .topbar { padding: 0 16px; }
+      .container { padding: 16px 14px 86px; }
     }
   </style>
 </head>
@@ -156,10 +170,10 @@
   <div id="auth-screen" class="overlay">
     <div class="dialog-card center">
       <div class="logo-mark">MT</div>
-      <h2>MyTrixo</h2>
-      <p class="muted">Content & Earning Workspace</p>
-      <button id="google-login-btn" class="btn-primary">Continue with Google</button>
-      <p id="auth-error" class="muted hidden" style="color:var(--red)"></p>
+      <h2 class="text-xl font-bold text-slate-900">MyTrixo में स्वागत है</h2>
+      <p class="muted">Content Production & Earning Operating System</p>
+      <button id="google-login-btn" class="btn-primary w-full py-2.5 mt-1">Continue with Google</button>
+      <p id="auth-error" class="muted hidden" style="color:#dc2626"></p>
     </div>
   </div>
 
@@ -167,11 +181,11 @@
   <div id="pin-screen" class="overlay hidden">
     <div class="dialog-card center">
       <div class="logo-mark">PIN</div>
-      <h3 id="pin-title">Enter Workspace PIN</h3>
+      <h3 id="pin-title" class="text-lg font-bold text-slate-900">Enter Workspace PIN</h3>
       <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="pin-input" />
-      <button id="pin-submit-btn" class="btn-primary">Unlock</button>
-      <button id="logout-reset-btn" class="btn-ghost">Switch Account</button>
-      <p id="pin-error" class="muted hidden" style="color:var(--red)"></p>
+      <button id="pin-submit-btn" class="btn-primary w-full py-2.5">Unlock Workspace</button>
+      <button id="logout-reset-btn" class="btn-ghost text-xs">Switch Account</button>
+      <p id="pin-error" class="muted hidden" style="color:#dc2626"></p>
     </div>
   </div>
 
@@ -179,7 +193,7 @@
   <div id="action-modal" class="overlay hidden">
     <div class="dialog-card">
       <div class="row">
-        <h3 id="modal-title">Action</h3>
+        <h3 id="modal-title" class="text-base font-bold text-slate-900">Action</h3>
         <button id="close-modal-btn" class="btn-ghost">✕</button>
       </div>
       <div id="modal-body" class="stack"></div>
@@ -188,88 +202,161 @@
 
   <!-- 4. MAIN WORKSPACE -->
   <div id="app-shell" class="shell hidden">
-    <aside class="sidebar">
+    <!-- SAARTHI-STYLE LEFT SIDEBAR -->
+    <aside id="sidebar">
       <div>
-        <div class="brand"><span class="brand-dot"></span><span>MyTrixo</span></div>
-        <nav class="nav-list">
-          <button class="nav-btn active" data-target="view-hq" data-title="HQ Decision Board">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-            <span>HQ</span>
+        <!-- Brand Header -->
+        <div class="sidebar-header h-16 px-5 border-b border-slate-100 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm shrink-0" style="background: linear-gradient(135deg, #075e54 0%, #0d9488 100%);">
+            <i data-lucide="layers" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-slate-900 text-lg leading-tight">MyTrixo</h1>
+            <p class="text-[11px] text-slate-500 font-medium">Content & Earning OS</p>
+          </div>
+        </div>
+
+        <!-- Color-Coded Navigation Items -->
+        <nav class="nav-list p-3.5 space-y-1.5">
+          <button class="nav-btn active" data-target="view-hq" data-title="HQ Decision Board" data-sub="Channels, 80/20 Strategy & Targets">
+            <div class="nav-icon-badge bg-teal-700"><i data-lucide="layout-grid" class="w-4 h-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <p class="nav-title text-sm font-bold text-slate-900 truncate">HQ</p>
+              <p class="nav-sub text-[11px] text-slate-500 truncate">Decision & Strategy</p>
+            </div>
           </button>
-          <button class="nav-btn" data-target="view-inspiration" data-title="Inspiration Capture">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-            <span>Inspiration</span>
+
+          <button class="nav-btn" data-target="view-inspiration" data-title="Inspiration Vault" data-sub="Fast 3-Second Idea Capture">
+            <div class="nav-icon-badge bg-amber-600"><i data-lucide="lightbulb" class="w-4 h-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <p class="nav-title text-sm font-bold text-slate-900 truncate">Inspiration</p>
+              <p class="nav-sub text-[11px] text-slate-500 truncate">Raw Ideas & Links</p>
+            </div>
           </button>
-          <button class="nav-btn" data-target="view-execution" data-title="Execution Board">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>Execution</span>
+
+          <button class="nav-btn" data-target="view-execution" data-title="Execution Board" data-sub="Active Reels, Cross-Post & Revenue">
+            <div class="nav-icon-badge bg-blue-600"><i data-lucide="play-circle" class="w-4 h-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <p class="nav-title text-sm font-bold text-slate-900 truncate">Execution</p>
+              <p class="nav-sub text-[11px] text-slate-500 truncate">Production & Live</p>
+            </div>
           </button>
-          <button class="nav-btn" data-target="view-models" data-title="Creation Models">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Models</span>
+
+          <button class="nav-btn" data-target="view-models" data-title="Creation Models" data-sub="1-Tap Prompts, Story Formats & SOPs">
+            <div class="nav-icon-badge bg-purple-600"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <p class="nav-title text-sm font-bold text-slate-900 truncate">Models</p>
+              <p class="nav-sub text-[11px] text-slate-500 truncate">Prompts & Checklists</p>
+            </div>
           </button>
-          <button class="nav-btn" data-target="view-ai" data-title="AI & Reminders">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span>AI</span>
+
+          <button class="nav-btn" data-target="view-ai" data-title="AI Co-Pilot & Alerts" data-sub="Live Audit, Hooks & Reminders">
+            <div class="nav-icon-badge bg-emerald-600"><i data-lucide="bot" class="w-4 h-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <p class="nav-title text-sm font-bold text-slate-900 truncate">AI Co-Pilot</p>
+              <p class="nav-sub text-[11px] text-slate-500 truncate">Audits & Reminders</p>
+            </div>
           </button>
         </nav>
       </div>
-      <div class="sidebar-footer">
-        <button id="change-pin-btn" class="btn-ghost" style="width:100%;text-align:left;font-size:0.8rem;">⚙ Security PIN</button>
+
+      <!-- Saarthi-Style Sync & User Footer -->
+      <div class="sidebar-footer p-3.5 border-t border-slate-100 bg-slate-50/90 space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span class="text-xs font-medium text-slate-600">Supabase Synced</span>
+          </div>
+          <button id="change-pin-btn" class="text-xs text-teal-700 hover:text-teal-900 font-semibold">⚙ PIN</button>
+        </div>
+        <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+          <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center shrink-0">RM</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-slate-800 truncate">Rohit Maurya</p>
+            <p class="text-[10.5px] text-emerald-600 font-medium truncate">● Verified Owner</p>
+          </div>
+        </div>
       </div>
     </aside>
 
+    <!-- MAIN WORKSPACE -->
     <div class="workspace">
-      <header class="topbar">
-        <span id="topbar-title" class="topbar-title">HQ Decision Board</span>
-        <div class="topbar-right">
-          <span id="header-earning-badge" class="earn-badge">₹0</span>
-          <button id="mobile-settings-btn" class="btn-secondary" title="Security PIN">⚙</button>
-          <button id="lock-app-btn" class="btn-secondary">Lock</button>
+      <!-- SAARTHI-STYLE COLORED STICKY HEADER -->
+      <header id="mainHeader">
+        <div class="py-3 px-4 lg:px-6 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center bg-white/15 border border-white/25 shrink-0">
+              <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 id="topbar-title" class="font-bold text-white text-base sm:text-lg truncate">HQ Decision Board</h2>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30 shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span> Live
+                </span>
+              </div>
+              <p id="topbar-sub" class="text-xs text-white/80 truncate">Channels, 80/20 Strategy & Targets</p>
+            </div>
+          </div>
+
+          <div class="topbar-right flex items-center gap-2 shrink-0">
+            <span id="header-earning-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-white text-teal-900 shadow-xs">₹0</span>
+            <button id="mobile-settings-btn" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20" title="Security PIN">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+            <button id="lock-app-btn" class="px-3 py-1.5 rounded-xl bg-black/20 hover:bg-black/30 text-white text-xs font-semibold border border-white/15">
+              Lock
+            </button>
+          </div>
         </div>
       </header>
 
-      <main class="container">
+      <main id="mainContainer" class="container">
         <!-- PILLAR 1: HQ DECISION BOARD -->
         <section id="view-hq" class="view active">
           <div class="kpi-grid">
-            <div class="kpi"><span>Active</span><strong id="kpi-active-count">0</strong></div>
-            <div class="kpi"><span>Daily Target</span><strong id="kpi-daily-target" style="color:var(--accent)">0/0</strong></div>
-            <div class="kpi"><span>Weekly Target</span><strong id="kpi-weekly-target" style="color:var(--green)">0/0</strong></div>
-            <div class="kpi"><span>Total Earning</span><strong id="kpi-earn" style="color:var(--green)">₹0</strong></div>
+            <div class="kpi"><span>Active Channels</span><strong id="kpi-active-count">0</strong></div>
+            <div class="kpi"><span>Daily Target</span><strong id="kpi-daily-target" style="color:#0284c7">0/0</strong></div>
+            <div class="kpi"><span>Weekly Target</span><strong id="kpi-weekly-target" style="color:#0f766e">0/0</strong></div>
+            <div class="kpi" style="background:linear-gradient(135deg,#ffffff,#f0fdf4);border-color:#bbf7d0;">
+              <span>Total Earning</span><strong id="kpi-earn" style="color:#15803d">₹0</strong>
+            </div>
           </div>
 
           <div class="sec-head">
             <h2>Channels & Ventures</h2>
             <div style="display:flex;gap:8px;">
-              <select id="hq-status-filter" style="width:auto">
+              <select id="hq-status-filter" style="width:auto;background:#fff;">
                 <option value="ALL">All</option>
                 <option value="Active" selected>Active</option>
                 <option value="Hold">Hold</option>
                 <option value="Inactive">Inactive</option>
               </select>
-              <button id="open-new-venture-btn" class="btn-primary">+ New</button>
+              <button id="open-new-venture-btn" class="btn-primary">+ New Channel</button>
             </div>
           </div>
           <div id="hq-cards-grid" class="cards-grid"></div>
         </section>
 
         <!-- DEDICATED FULL-SCREEN NOTION PAGE (?page=<id>) -->
-        <section id="notion-full-page" class="hidden" style="animation:fade 0.16s ease;">
-          <div class="row" style="margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:20;padding-top:8px;">
+        <section id="notion-full-page" class="hidden">
+          <div class="row" style="margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #cbd5e1;position:sticky;top:0;background:#f1f5f9;z-index:20;padding-top:8px;">
             <button id="nd-close-btn" class="btn-secondary">← Back to HQ</button>
             <div style="display:flex;align-items:center;gap:10px;">
-              <span id="sync-status-badge" class="muted" style="font-size:0.8rem;font-weight:500;">✓ Synced</span>
+              <span id="sync-status-badge" class="muted" style="font-size:0.8rem;font-weight:600;">✓ Synced</span>
               <button id="nd-save-btn" class="btn-primary">Save</button>
               <button id="nd-delete-btn" class="btn-danger">Delete</button>
             </div>
           </div>
 
-          <input type="text" id="nd-title" style="font-size:1.55rem;font-weight:700;background:transparent;border:none;padding:0;margin-bottom:8px;" />
-          <input type="text" id="nd-desc" placeholder="Core objective & summary..." style="margin-bottom:16px;background:var(--card);" />
+          <input type="text" id="nd-title" style="font-size:1.65rem;font-weight:800;background:transparent;border:none;padding:0;margin-bottom:8px;color:#0f172a;box-shadow:none;" />
+          <input type="text" id="nd-desc" placeholder="Core objective & summary..." style="margin-bottom:16px;background:#ffffff;" />
 
           <!-- Properties Grid -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;background:var(--card);border:1px solid var(--border);padding:14px;border-radius:12px;margin-bottom:16px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;background:#ffffff;border:1px solid #e2e8f0;padding:16px;border-radius:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
             <div><span class="muted">Status</span><select id="nd-status"><option value="Active">Active</option><option value="Hold">Hold</option><option value="Inactive">Inactive</option></select></div>
             <div><span class="muted">Phase</span><select id="nd-phase"><option value="Idea">Idea</option><option value="Building">Building</option><option value="Live">Live</option><option value="Archived">Archived</option></select></div>
             <div><span class="muted">Focus</span><select id="nd-focus"><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></div>
@@ -281,27 +368,27 @@
 
           <!-- Strategy, Monetization & Scalability -->
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:18px;">
-            <div><span class="muted">Income Timeline</span><input type="text" id="nd-income" placeholder="e.g. Monetized / 30 Days" /></div>
-            <div><span class="muted">Monetization Pathway</span><input type="text" id="nd-monetize" placeholder="e.g. Bonus, Leads, Affiliate" /></div>
-            <div><span class="muted">80/20 Strategy</span><input type="text" id="nd-strategy" placeholder="e.g. 5 reels/day viral hook" /></div>
-            <div><span class="muted">Sustainability & Scalability</span><input type="text" id="nd-scale" placeholder="e.g. High - Repeatable format" /></div>
+            <div><span class="muted">Income Timeline</span><input type="text" id="nd-income" style="background:#fff;" placeholder="e.g. Monetized / 30 Days" /></div>
+            <div><span class="muted">Monetization Pathway</span><input type="text" id="nd-monetize" style="background:#fff;" placeholder="e.g. Bonus, Leads, Affiliate" /></div>
+            <div><span class="muted">80/20 Strategy</span><input type="text" id="nd-strategy" style="background:#fff;" placeholder="e.g. 5 reels/day viral hook" /></div>
+            <div><span class="muted">Sustainability & Scalability</span><input type="text" id="nd-scale" style="background:#fff;" placeholder="e.g. High - Repeatable format" /></div>
           </div>
 
           <!-- Notion-Style Open Document Editor -->
-          <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:24px;">
-            <div class="row" style="background:var(--elevated);padding:8px 12px;border-bottom:1px solid var(--border);">
+          <div style="border:1px solid #cbd5e1;border-radius:18px;overflow:hidden;background:#ffffff;margin-bottom:24px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+            <div class="row" style="background:#f8fafc;padding:10px 14px;border-bottom:1px solid #e2e8f0;">
               <div style="display:flex;gap:6px;">
                 <button type="button" class="btn-secondary" style="padding:4px 10px;" onclick="document.execCommand('bold')"><strong>B</strong></button>
                 <button type="button" class="btn-secondary" style="padding:4px 10px;" onclick="document.execCommand('italic')"><em>I</em></button>
                 <button type="button" class="btn-secondary" style="padding:4px 10px;" onclick="document.execCommand('insertUnorderedList')">• List</button>
                 <button type="button" class="btn-secondary" style="padding:4px 10px;" onclick="const u=prompt('URL:');if(u)document.execCommand('createLink',false,u)">🔗 Link</button>
               </div>
-              <span class="muted">Rulebook & Working vs Not-Working</span>
+              <span class="muted font-medium">Rulebook & Working vs Not-Working</span>
             </div>
-            <div id="nd-editor" contenteditable="true" style="min-height:280px;padding:18px;outline:none;line-height:1.65;font-size:0.95rem;"></div>
+            <div id="nd-editor" contenteditable="true" style="min-height:280px;padding:18px;outline:none;line-height:1.65;font-size:0.95rem;color:#0f172a;"></div>
           </div>
 
-          <!-- Relational Linked Views Inside This Channel Page -->
+          <!-- Relational Linked Views -->
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
             <div>
               <div class="sec-head"><h2>Linked Models (Prompts)</h2></div>
@@ -319,7 +406,7 @@
           <div class="sec-head">
             <h2>Inspiration Inbox</h2>
             <div style="display:flex;gap:8px;">
-              <select id="insp-venture-filter" style="width:auto"></select>
+              <select id="insp-venture-filter" style="width:auto;background:#fff;"></select>
               <button id="open-capture-btn" class="btn-primary">+ Capture</button>
             </div>
           </div>
@@ -331,7 +418,7 @@
           <div class="sec-head">
             <h2>Content Execution</h2>
             <div style="display:flex;gap:8px;">
-              <select id="exec-stage-filter" style="width:auto">
+              <select id="exec-stage-filter" style="width:auto;background:#fff;">
                 <option value="ACTIVE">Approved & In Progress</option>
                 <option value="Live">Live (Published)</option>
                 <option value="ALL">All Stages</option>
@@ -342,12 +429,12 @@
           <div id="execution-list" class="stack"></div>
         </section>
 
-        <!-- PILLAR 4: CREATION MODELS (PROMPTS & SOPs) -->
+        <!-- PILLAR 4: CREATION MODELS -->
         <section id="view-models" class="view">
           <div class="sec-head">
             <h2>Creation Models & Prompts</h2>
             <div style="display:flex;gap:8px;">
-              <select id="model-venture-filter" style="width:auto"></select>
+              <select id="model-venture-filter" style="width:auto;background:#fff;"></select>
               <button id="open-new-model-btn" class="btn-primary">+ New Model</button>
             </div>
           </div>
@@ -358,7 +445,7 @@
         <section id="view-ai" class="view">
           <div class="sec-head">
             <h2>Reminders</h2>
-            <button id="ai-daily-brief-btn" class="btn-secondary">Weekly / Daily Audit</button>
+            <button id="ai-daily-brief-btn" class="btn-secondary">✨ Weekly / Daily Audit</button>
           </div>
           <div class="card" style="margin-bottom:20px;">
             <div class="inline-row" style="margin-top:0">
@@ -388,5 +475,15 @@
   <script type="module" src="js/pipeline.js"></script>
   <script type="module" src="js/models.js"></script>
   <script type="module" src="js/ai-assistant.js"></script>
+  <script>
+    lucide.createIcons();
+    // Update topbar subtitle when switching tabs
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const sub = document.getElementById('topbar-sub');
+        if (sub && b.dataset.sub) sub.textContent = b.dataset.sub;
+      });
+    });
+  </script>
 </body>
 </html>
